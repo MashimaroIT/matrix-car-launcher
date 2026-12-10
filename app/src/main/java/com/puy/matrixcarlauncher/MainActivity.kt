@@ -9,7 +9,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -206,12 +205,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) {
             // Pause animations immediately when reverse camera or system overlay takes focus
-            binding.matrixBg.stop()
-            binding.audioSpectrum.stop()
+            stopVisualAnimations()
         } else if (isResumedState) {
             hideSystemBarsForCarHud()
-            binding.matrixBg.start()
-            binding.audioSpectrum.start()
+            startVisualAnimations()
         }
     }
 
@@ -238,9 +235,36 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         super.onDestroy()
     }
 
-    private fun resumeActiveWork(delayHardwareMs: Long) {
+    private fun startVisualAnimations() {
         binding.matrixBg.start()
         binding.audioSpectrum.start()
+        binding.cardSpeed.startAmbient()
+        binding.cardClock.startAmbient()
+        binding.cardWeather.startAmbient()
+        binding.cardMedia.startAmbient()
+        binding.dockBtn0.startAmbient()
+        binding.dockBtn1.startAmbient()
+        binding.dockBtn2.startAmbient()
+        binding.dockBtnSettings.startAmbient()
+        binding.dockBtnAllApps.startAmbient()
+    }
+
+    private fun stopVisualAnimations() {
+        binding.matrixBg.stop()
+        binding.audioSpectrum.stop()
+        binding.cardSpeed.stopAmbient()
+        binding.cardClock.stopAmbient()
+        binding.cardWeather.stopAmbient()
+        binding.cardMedia.stopAmbient()
+        binding.dockBtn0.stopAmbient()
+        binding.dockBtn1.stopAmbient()
+        binding.dockBtn2.stopAmbient()
+        binding.dockBtnSettings.stopAmbient()
+        binding.dockBtnAllApps.stopAmbient()
+    }
+
+    private fun resumeActiveWork(delayHardwareMs: Long) {
+        startVisualAnimations()
         mainHandler.removeCallbacks(clockRunnable)
         mainHandler.post(clockRunnable)
         MediaBackend.addUiCallback(this, mediaCallback)
@@ -254,8 +278,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private fun pauseActiveWork() {
         mainHandler.removeCallbacks(deferredHardwareStart)
         mainHandler.removeCallbacks(clockRunnable)
-        binding.matrixBg.stop()
-        binding.audioSpectrum.stop()
+        stopVisualAnimations()
         MediaBackend.removeUiCallback(mediaCallback)
         stopLocationUpdatesAsync()
         try {
@@ -396,6 +419,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.switchMatrixRain.setOnCheckedChangeListener { _, checked ->
             if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.matrixEnabled = checked
+            applyCurrentTheme()
+        }
+
+        binding.switchAmbientFlow.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.ambientBorderFlow = checked
             applyCurrentTheme()
         }
 
@@ -580,6 +609,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
             binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
+            binding.switchAmbientFlow.isChecked = prefs.ambientBorderFlow
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
@@ -607,12 +637,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val strokeColorList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 130))
         val primaryColorList = ColorStateList.valueOf(primary)
 
+        val ambient = prefs.ambientBorderFlow
         binding.tvCockpitTitle.text = prefs.cockpitTitle
         binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
-        binding.cardSpeed.setTheme(currentTheme)
-        binding.cardClock.setTheme(currentTheme)
-        binding.cardWeather.setTheme(currentTheme)
-        binding.cardMedia.setTheme(currentTheme)
+        binding.cardSpeed.setTheme(currentTheme, ambient, 0f)
+        binding.cardClock.setTheme(currentTheme, ambient, 45f)
+        binding.cardWeather.setTheme(currentTheme, ambient, 90f)
+        binding.cardMedia.setTheme(currentTheme, ambient, 135f)
         binding.speedGauge.setTheme(currentTheme)
         binding.compassBar.setTheme(currentTheme)
         binding.audioSpectrum.setTheme(currentTheme)
@@ -666,8 +697,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
         )
+        binding.switchAmbientFlow.thumbTintList = primaryColorList
+        binding.switchAmbientFlow.trackTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
+        )
 
-        // All 5 bottom dock buttons share unified dark opaque panel + theme border
+        // All 5 bottom dock buttons get synchronized Ambient Light border flow with sequential phase offset
         val dockViews = listOf(
             binding.dockBtn0,
             binding.dockBtn1,
@@ -675,16 +711,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.dockBtnSettings,
             binding.dockBtnAllApps
         )
-        dockViews.forEach { view ->
-            val bg = GradientDrawable().apply {
-                setColor(Color.argb(220, 8, 16, 11))
-                cornerRadius = resources.displayMetrics.density * 14f
-                setStroke(
-                    (resources.displayMetrics.density * 1.3f).toInt().coerceAtLeast(1),
-                    currentTheme.borderColor
-                )
-            }
-            view.background = bg
+        dockViews.forEachIndexed { idx, view ->
+            view.setTheme(currentTheme, ambient, idx * 40f)
         }
     }
 

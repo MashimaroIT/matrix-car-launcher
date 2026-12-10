@@ -48,6 +48,10 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_MATRIX_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MATRIX_ENABLED, value).apply()
 
+    var ambientBorderFlow: Boolean
+        get() = prefs.getBoolean(KEY_AMBIENT_FLOW, true)
+        set(value) = prefs.edit().putBoolean(KEY_AMBIENT_FLOW, value).apply()
+
     var rainSpeed: Float
         get() = prefs.getFloat(KEY_RAIN_SPEED, 1.0f).coerceIn(0.4f, 2.0f)
         set(value) = prefs.edit().putFloat(KEY_RAIN_SPEED, value).apply()
@@ -115,6 +119,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_EQ_STYLE = "eq_style"
         private const val KEY_EQ_COLOR = "eq_color_mode"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
+        private const val KEY_AMBIENT_FLOW = "ambient_border_flow"
         private const val KEY_RAIN_SPEED = "rain_speed"
         private const val KEY_COCKPIT_TITLE = "cockpit_title"
         private const val DEFAULT_COCKPIT_TITLE = "PUY'S COCKPIT • MATRIX OS"
