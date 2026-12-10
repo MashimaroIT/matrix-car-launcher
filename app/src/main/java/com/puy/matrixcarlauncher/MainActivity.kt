@@ -555,6 +555,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
+            val appVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageManager.getPackageInfo(packageName, 0).longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+            }
+            if (CarLauncherApp.getCrashAppVersion(this) != appVersion) {
+                CarLauncherApp.clearCrashLog(this)
+                CarLauncherApp.setCrashAppVersion(this, appVersion)
+            }
             binding.btnViewCrashLog.visibility =
                 if (CarLauncherApp.getLastCrashLog(this) != null) View.VISIBLE else View.GONE
         } finally {
@@ -1016,6 +1026,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     @Deprecated("Required on older Android APIs")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+    override fun onProviderEnabled(provider: String) = Unit
+
+    override fun onProviderDisabled(provider: String) = Unit
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type != Sensor.TYPE_ROTATION_VECTOR) return

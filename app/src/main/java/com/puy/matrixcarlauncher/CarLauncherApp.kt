@@ -22,6 +22,19 @@ class CarLauncherApp : Application() {
     companion object {
         private const val CRASH_PREFS = "matrix_crash_log_prefs"
         private const val KEY_LAST_CRASH = "last_crash"
+        private const val KEY_APP_VER = "app_ver"
+
+        fun getCrashAppVersion(context: Context): Long {
+            return context.getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE)
+                .getLong(KEY_APP_VER, -1L)
+        }
+
+        fun setCrashAppVersion(context: Context, ver: Long) {
+            context.getSharedPreferences(CRASH_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_APP_VER, ver)
+                .apply()
+        }
 
         fun saveCrashLog(context: Context, threadName: String, throwable: Throwable) {
             try {
