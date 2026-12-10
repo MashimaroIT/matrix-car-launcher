@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hud_bg">#040806</color>
+    <color name="hud_panel">#B809120D</color>
+    <color name="hud_panel_solid">#0B1610</color>
+    <color name="hud_primary">#00FF41</color>
+    <color name="hud_text_primary">#ECF9F0</color>
+    <color name="hud_text_secondary">#8EA998</color>
+</resources>

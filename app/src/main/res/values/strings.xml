@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Matrix Car HUD</string>
+    <string name="media_listener_label">Matrix Car Media Controller</string>
+    <string name="gps_searching">GPS: กำลังค้นหาสัญญาณ...</string>
+    <string name="gps_need_perm">แตะเพื่อเปิดสิทธิ์ GPS ความเร็ว</string>
+    <string name="gps_locked">GPS พร้อม (%d ดวง)</string>
+    <string name="weather_loading">กำลังอัปเดตสภาพอากาศ...</string>
+    <string name="weather_offline">รอสัญญาณ GPS / เน็ต</string>
+    <string name="media_idle">ยังไม่มีเพลงที่เล่นอยู่</string>
+    <string name="media_hint_perm">แตะเพื่ออนุญาตคุมเพลงจาก YT Music / Spotify</string>
+    <string name="dock_maps">Maps</string>
+    <string name="dock_yt_music">YT Music</string>
+    <string name="dock_youtube">YouTube</string>
+    <string name="dock_settings">ตั้งค่า</string>
+    <string name="dock_all_apps">แอปทั้งหมด</string>
+</resources>

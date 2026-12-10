@@ -1,0 +1,55 @@
+package com.puy.matrixcarlauncher
+
+import android.graphics.Color
+
+enum class CarHudTheme(
+    val id: String,
+    val label: String,
+    val primaryColor: Int,
+    val headColor: Int,
+    val tailColor: Int,
+    val borderColor: Int,
+    val panelBgColor: Int
+) {
+    MATRIX_GREEN(
+        id = "matrix_green",
+        label = "Matrix Green",
+        primaryColor = Color.rgb(0, 255, 65),
+        headColor = Color.rgb(225, 255, 232),
+        tailColor = Color.rgb(0, 75, 22),
+        borderColor = Color.argb(120, 0, 255, 65),
+        panelBgColor = Color.argb(195, 7, 16, 10)
+    ),
+    CYBER_CYAN(
+        id = "cyber_cyan",
+        label = "Cyber Cyan",
+        primaryColor = Color.rgb(0, 229, 255),
+        headColor = Color.rgb(225, 252, 255),
+        tailColor = Color.rgb(0, 78, 105),
+        borderColor = Color.argb(125, 0, 229, 255),
+        panelBgColor = Color.argb(195, 7, 15, 22)
+    ),
+    GOLD_SPORT(
+        id = "gold_sport",
+        label = "Gold Sport",
+        primaryColor = Color.rgb(255, 213, 79),
+        headColor = Color.rgb(255, 250, 224),
+        tailColor = Color.rgb(120, 82, 0),
+        borderColor = Color.argb(125, 255, 213, 79),
+        panelBgColor = Color.argb(195, 18, 14, 7)
+    ),
+    CRIMSON_RED(
+        id = "crimson_red",
+        label = "Crimson Red",
+        primaryColor = Color.rgb(255, 59, 92),
+        headColor = Color.rgb(255, 228, 234),
+        tailColor = Color.rgb(115, 0, 28),
+        borderColor = Color.argb(125, 255, 59, 92),
+        panelBgColor = Color.argb(195, 20, 8, 12)
+    );
+
+    companion object {
+        fun fromId(id: String?): CarHudTheme =
+            entries.firstOrNull { it.id == id } ?: MATRIX_GREEN
+    }
+}
