@@ -3,6 +3,18 @@ package com.puy.matrixcarlauncher
 import android.content.Context
 import android.content.SharedPreferences
 
+enum class EqStyle(val id: String, val label: String) {
+    CLASSIC_BARS("bars", "Classic Bars"),
+    SEGMENTED_LED("led", "Segmented LED"),
+    MIRROR_WAVE("mirror", "Mirror Wave"),
+    PULSE_SCOPE("pulse", "Pulse Scope");
+
+    companion object {
+        fun fromId(id: String?): EqStyle =
+            entries.firstOrNull { it.id == id } ?: SEGMENTED_LED
+    }
+}
+
 class LauncherPrefs(context: Context) {
 
     private val prefs: SharedPreferences =
@@ -11,6 +23,10 @@ class LauncherPrefs(context: Context) {
     var theme: CarHudTheme
         get() = CarHudTheme.fromId(prefs.getString(KEY_THEME, CarHudTheme.MATRIX_GREEN.id))
         set(value) = prefs.edit().putString(KEY_THEME, value.id).apply()
+
+    var eqStyle: EqStyle
+        get() = EqStyle.fromId(prefs.getString(KEY_EQ_STYLE, EqStyle.SEGMENTED_LED.id))
+        set(value) = prefs.edit().putString(KEY_EQ_STYLE, value.id).apply()
 
     var matrixEnabled: Boolean
         get() = prefs.getBoolean(KEY_MATRIX_ENABLED, true)
@@ -76,6 +92,7 @@ class LauncherPrefs(context: Context) {
     companion object {
         private const val PREFS_NAME = "matrix_car_launcher_prefs"
         private const val KEY_THEME = "hud_theme"
+        private const val KEY_EQ_STYLE = "eq_style"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
         private const val KEY_RAIN_SPEED = "rain_speed"
         private const val KEY_COCKPIT_TITLE = "cockpit_title"

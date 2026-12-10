@@ -2,9 +2,12 @@ package com.puy.matrixcarlauncher
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
@@ -15,10 +18,12 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.provider.Settings
 import android.text.Editable
@@ -29,15 +34,19 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.puy.matrixcarlauncher.databinding.ActivityMainBinding
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener {
@@ -48,9 +57,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private lateinit var appsAdapter: AppsGridAdapter
 
     private var locationManager: LocationManager? = null
+    private var connectivityManager: ConnectivityManager? = null
     private var sensorManager: SensorManager? = null
     private var rotationSensor: Sensor? = null
     private var gnssCallback: GnssStatus.Callback? = null
+
+    private var gpsThread: HandlerThread? = null
+    private var gpsHandler: Handler? = null
+    private val bgExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private var currentTheme = CarHudTheme.MATRIX_GREEN
     private var lastGpsBearingUpdateMs = 0L
@@ -60,25 +74,55 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var maxSpeedKmh = 0f
     private var editingDockSlot: Int? = null
     private var suppressSettingsListeners = false
+    private var isResumedState = false
+    private var screenReceiverRegistered = false
 
     private val dockDefaults = listOf(
         DockDefault(0, "com.google.android.apps.maps", "Maps"),
-        DockDefault(1, "com.google.android.apps.youtube.music", "YT Music"),
+        DockDefault(1, "com.google.android.apps.youtube.music", "YouTube Music"),
         DockDefault(2, "com.google.android.youtube", "YouTube")
     )
 
-    private val clockHandler = Handler(Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private val clockRunnable = object : Runnable {
         override fun run() {
             updateClockViews()
-            renderMediaState(MediaBackend.readState(this@MainActivity))
-            syncVolumeSlider()
-            clockHandler.postDelayed(this, 1000L)
+            scheduleAsyncStatusRefresh()
+            mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    private val deferredHardwareStart = Runnable {
+        if (!isResumedState || isFinishing || isDestroyed) return@Runnable
+        if (hasLocationPermission()) {
+            startLocationUpdatesAsync()
+        }
+        rotationSensor?.let {
+            try {
+                sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+            } catch (_: Exception) {
+            }
         }
     }
 
     private val mediaCallback: (NowPlayingState) -> Unit = { state ->
         runOnUiThread { renderMediaState(state) }
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    pauseActiveWork()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    if (isResumedState) {
+                        resumeActiveWork(delayHardwareMs = 1300L)
+                    }
+                }
+            }
+        }
     }
 
     private val requestLocationPermission = registerForActivityResult(
@@ -87,7 +131,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
-            startLocationUpdates()
+            scheduleHardwareResume(300L)
         } else {
             binding.tvGpsStatus.text = getString(R.string.gps_need_perm)
         }
@@ -103,8 +147,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         prefs = LauncherPrefs(this)
         weatherFetcher = WeatherFetcher(this)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+
+        gpsThread = HandlerThread("CarGpsThread").apply { start() }
+        gpsHandler = Handler(gpsThread!!.looper)
 
         setupAppsDrawer()
         setupSettingsPanel()
@@ -112,7 +160,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         applyCurrentTheme()
         refreshDockSlots()
         loadCachedWeather()
-        syncVolumeSlider()
+        registerScreenReceiver()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -139,31 +187,94 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onResume() {
         super.onResume()
+        isResumedState = true
         hideSystemBarsForCarHud()
-        binding.matrixBg.start()
-        binding.audioSpectrum.start()
-        clockHandler.post(clockRunnable)
-        MediaBackend.addUiCallback(this, mediaCallback)
-
-        if (hasLocationPermission()) {
-            startLocationUpdates()
-        } else {
-            binding.tvGpsStatus.text = getString(R.string.gps_need_perm)
-        }
-
-        rotationSensor?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
-        }
+        // Delay GPS/sensor re-bind slightly on ACC ON so car head unit drivers settle cleanly without ANR.
+        resumeActiveWork(delayHardwareMs = 1100L)
     }
 
     override fun onPause() {
+        isResumedState = false
+        pauseActiveWork()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            // Pause animations immediately when reverse camera or system overlay takes focus
+            binding.matrixBg.stop()
+            binding.audioSpectrum.stop()
+        } else if (isResumedState) {
+            hideSystemBarsForCarHud()
+            binding.matrixBg.start()
+            binding.audioSpectrum.start()
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterScreenReceiver()
+        mainHandler.removeCallbacksAndMessages(null)
+        stopLocationUpdatesAsync()
+        gpsThread?.quitSafely()
+        gpsThread = null
+        gpsHandler = null
+        bgExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun resumeActiveWork(delayHardwareMs: Long) {
+        binding.matrixBg.start()
+        binding.audioSpectrum.start()
+        mainHandler.removeCallbacks(clockRunnable)
+        mainHandler.post(clockRunnable)
+        MediaBackend.addUiCallback(this, mediaCallback)
+
+        if (!hasLocationPermission()) {
+            binding.tvGpsStatus.text = getString(R.string.gps_need_perm)
+        }
+        scheduleHardwareResume(delayHardwareMs)
+    }
+
+    private fun pauseActiveWork() {
+        mainHandler.removeCallbacks(deferredHardwareStart)
+        mainHandler.removeCallbacks(clockRunnable)
         binding.matrixBg.stop()
         binding.audioSpectrum.stop()
-        clockHandler.removeCallbacks(clockRunnable)
         MediaBackend.removeUiCallback(mediaCallback)
-        stopLocationUpdates()
-        sensorManager?.unregisterListener(this)
-        super.onPause()
+        stopLocationUpdatesAsync()
+        try {
+            sensorManager?.unregisterListener(this)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun scheduleHardwareResume(delayMs: Long) {
+        mainHandler.removeCallbacks(deferredHardwareStart)
+        mainHandler.postDelayed(deferredHardwareStart, delayMs)
+    }
+
+    private fun registerScreenReceiver() {
+        if (screenReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(screenReceiver, filter)
+        }
+        screenReceiverRegistered = true
+    }
+
+    private fun unregisterScreenReceiver() {
+        if (!screenReceiverRegistered) return
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (_: Exception) {
+        }
+        screenReceiverRegistered = false
     }
 
     private fun hideSystemBarsForCarHud() {
@@ -205,12 +316,31 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupHudTheme.addView(chip)
         }
 
+        EqStyle.entries.forEach { eq ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = eq.label
+                tag = eq
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupEqStyle.addView(chip)
+        }
+
         binding.chipGroupHudTheme.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
             val chip = group.findViewById<Chip>(checkedIds.first())
             val selected = chip?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
             prefs.theme = selected
             applyCurrentTheme()
+        }
+
+        binding.chipGroupEqStyle.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val chip = group.findViewById<Chip>(checkedIds.first())
+            val selected = chip?.tag as? EqStyle ?: return@setOnCheckedStateChangeListener
+            prefs.eqStyle = selected
+            binding.audioSpectrum.setEqStyle(selected)
         }
 
         binding.editCockpitTitle.addTextChangedListener(object : TextWatcher {
@@ -235,6 +365,19 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             prefs.rainSpeed = speed
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", speed)
             applyCurrentTheme()
+        }
+
+        binding.btnPickDock0.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 0)
+        }
+        binding.btnPickDock1.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 1)
+        }
+        binding.btnPickDock2.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 2)
         }
 
         binding.btnCloseSettings.setOnClickListener {
@@ -284,8 +427,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             Toast.makeText(this, "รีเซ็ตความเร็วสูงสุดแล้ว", Toast.LENGTH_SHORT).show()
         }
 
-        binding.btnSwitchHome.setOnClickListener { openDefaultHomeChooser() }
-
         binding.cardWeather.setOnClickListener {
             val lat = lastLat
             val lon = lastLon
@@ -305,33 +446,32 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
         binding.btnMediaPrev.setOnClickListener {
             MediaBackend.skipPrevious(this)
-            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
+            mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
         binding.btnMediaPlayPause.setOnClickListener {
             MediaBackend.togglePlayPause(this)
-            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
+            mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
         binding.btnMediaNext.setOnClickListener {
             MediaBackend.skipNext(this)
-            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
+            mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
 
-        binding.btnVolDown.setOnClickListener {
-            MediaCommon.adjustMusicVolume(this, AudioManager.ADJUST_LOWER)
-            syncVolumeSlider()
-        }
-        binding.btnVolUp.setOnClickListener {
-            MediaCommon.adjustMusicVolume(this, AudioManager.ADJUST_RAISE)
-            syncVolumeSlider()
-        }
-        binding.sliderVolume.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                MediaCommon.setMusicVolumePercent(this, value.toInt())
-            }
-        }
-        binding.btnOpenYtMusic.setOnClickListener {
+        binding.btnQuickYtMusic.setOnClickListener {
             val pkg = prefs.getDockPackage(1, "com.google.android.apps.youtube.music")
             launchPackage(pkg, "YT Music")
+        }
+        binding.btnQuickAltPlayer.setOnClickListener {
+            val customPkg = prefs.getDockPackage(3, "")
+            if (customPkg.isNotEmpty()) {
+                launchPackage(customPkg, "เครื่องเล่นเพลง")
+            } else {
+                openAllAppsDrawer(forDockSlot = 3)
+            }
+        }
+        binding.btnQuickAltPlayer.setOnLongClickListener {
+            openAllAppsDrawer(forDockSlot = 3)
+            true
         }
 
         val dockViews = listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2)
@@ -356,13 +496,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun syncVolumeSlider() {
-        val vol = ((MediaCommon.getMusicVolumePercent(this) / 5) * 5).coerceIn(0, 100)
-        if (binding.sliderVolume.value.toInt() != vol) {
-            binding.sliderVolume.value = vol.toFloat()
-        }
-    }
-
     private fun syncSettingsUi() {
         suppressSettingsListeners = true
         try {
@@ -374,6 +507,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     break
                 }
             }
+
+            val eq = prefs.eqStyle
+            for (i in 0 until binding.chipGroupEqStyle.childCount) {
+                val chip = binding.chipGroupEqStyle.getChildAt(i) as? Chip
+                if (chip?.tag == eq) {
+                    binding.chipGroupEqStyle.check(chip.id)
+                    break
+                }
+            }
+
             binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
@@ -386,6 +529,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun applyCurrentTheme() {
         currentTheme = prefs.theme
+        val primary = currentTheme.primaryColor
+        val softPrimary = ColorUtils.setAlphaComponent(primary, 90)
+        val strokeColorList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 130))
+        val primaryColorList = ColorStateList.valueOf(primary)
+
         binding.tvCockpitTitle.text = prefs.cockpitTitle
         binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
         binding.cardSpeed.setTheme(currentTheme)
@@ -395,25 +543,81 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.speedGauge.setTheme(currentTheme)
         binding.compassBar.setTheme(currentTheme)
         binding.audioSpectrum.setTheme(currentTheme)
+        binding.audioSpectrum.setEqStyle(prefs.eqStyle)
 
-        binding.gpsStatusDot.setBackgroundColor(currentTheme.primaryColor)
-        binding.tvCompassBadge.setTextColor(currentTheme.primaryColor)
-        binding.tvMainClock.setTextColor(currentTheme.primaryColor)
-        binding.tvMediaSource.setTextColor(currentTheme.primaryColor)
-        binding.dockBtnAllApps.setTextColor(currentTheme.primaryColor)
-        binding.btnMediaPlayPause.setBackgroundColor(currentTheme.primaryColor)
+        binding.ivGpsIcon.setColorFilter(primary)
+        binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
+        binding.ivAppsIcon.setColorFilter(primary)
+        binding.tvAllAppsLabel.setTextColor(primary)
 
-        val dockBg = GradientDrawable().apply {
-            setColor(Color.argb(205, 10, 20, 14))
-            cornerRadius = resources.displayMetrics.density * 14f
-            setStroke(
-                (resources.displayMetrics.density * 1.2f).toInt().coerceAtLeast(1),
-                currentTheme.borderColor
-            )
+        binding.tvCompassBadge.setTextColor(primary)
+        binding.tvMainClock.setTextColor(primary)
+        binding.tvMediaSource.setTextColor(primary)
+        binding.tvRainSpeedVal.setTextColor(primary)
+        binding.tvSettingsHeader.setTextColor(primary)
+        binding.tvAppsDrawerTitle.setTextColor(primary)
+        binding.cardSettingsDialog.strokeColor = primary
+
+        // Play/Pause filled button + all outlined controls sync with theme
+        binding.btnMediaPlayPause.backgroundTintList = primaryColorList
+        binding.btnMediaPlayPause.iconTint = ColorStateList.valueOf(Color.rgb(4, 18, 8))
+        binding.btnChooseDefaultHome.backgroundTintList = primaryColorList
+        binding.btnChooseDefaultHome.setTextColor(Color.rgb(4, 18, 8))
+
+        val outlinedButtons = listOf(
+            binding.btnMediaPrev,
+            binding.btnMediaNext,
+            binding.btnQuickYtMusic,
+            binding.btnQuickAltPlayer,
+            binding.btnMediaPermHint,
+            binding.btnCloseSettings,
+            binding.btnCloseAllApps,
+            binding.btnPickDock0,
+            binding.btnPickDock1,
+            binding.btnPickDock2,
+            binding.btnGrantGps,
+            binding.btnGrantMedia,
+            binding.btnOpenAndroidSettings
+        )
+        outlinedButtons.forEach { btn ->
+            styleOutlinedButton(btn, primary, strokeColorList)
         }
-        listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2).forEach {
-            it.background = dockBg.constantState?.newDrawable()?.mutate() ?: dockBg
+
+        // Slider & Switch tint sync
+        binding.sliderRainSpeed.thumbTintList = primaryColorList
+        binding.sliderRainSpeed.trackActiveTintList = primaryColorList
+        binding.sliderRainSpeed.trackInactiveTintList = ColorStateList.valueOf(softPrimary)
+        binding.switchMatrixRain.thumbTintList = primaryColorList
+        binding.switchMatrixRain.trackTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
+        )
+
+        // All 5 bottom dock buttons share unified dark opaque panel + theme border
+        val dockViews = listOf(
+            binding.dockBtn0,
+            binding.dockBtn1,
+            binding.dockBtn2,
+            binding.dockBtnSettings,
+            binding.dockBtnAllApps
+        )
+        dockViews.forEach { view ->
+            val bg = GradientDrawable().apply {
+                setColor(Color.argb(220, 8, 16, 11))
+                cornerRadius = resources.displayMetrics.density * 14f
+                setStroke(
+                    (resources.displayMetrics.density * 1.3f).toInt().coerceAtLeast(1),
+                    currentTheme.borderColor
+                )
+            }
+            view.background = bg
         }
+    }
+
+    private fun styleOutlinedButton(btn: MaterialButton, primary: Int, stroke: ColorStateList) {
+        btn.strokeColor = stroke
+        btn.iconTint = ColorStateList.valueOf(primary)
+        btn.setTextColor(Color.rgb(232, 245, 236))
     }
 
     private fun refreshDockSlots() {
@@ -423,26 +627,41 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             Triple(binding.dockBtn2, binding.dockIcon2, binding.dockLabel2)
         )
         val pm = packageManager
+        val settingsPickLabels = listOf(binding.btnPickDock0, binding.btnPickDock1, binding.btnPickDock2)
+
         slots.forEachIndexed { idx, (_, iconView, labelView) ->
             val def = dockDefaults[idx]
             val pkg = prefs.getDockPackage(idx, def.defaultPackage)
             try {
                 val appInfo = pm.getApplicationInfo(pkg, 0)
+                val appLabel = pm.getApplicationLabel(appInfo).toString()
                 iconView.setImageDrawable(pm.getApplicationIcon(appInfo))
-                labelView.text = pm.getApplicationLabel(appInfo).toString()
+                labelView.text = appLabel
+                settingsPickLabels[idx].text = "ปุ่ม ${idx + 1}: $appLabel"
             } catch (_: Exception) {
                 iconView.setImageResource(android.R.drawable.sym_def_app_icon)
                 labelView.text = def.fallbackLabel
+                settingsPickLabels[idx].text = "ปุ่ม ${idx + 1}: ${def.fallbackLabel}"
+            }
+        }
+
+        val altPkg = prefs.getDockPackage(3, "")
+        if (altPkg.isNotEmpty()) {
+            try {
+                val appInfo = pm.getApplicationInfo(altPkg, 0)
+                binding.btnQuickAltPlayer.text = pm.getApplicationLabel(appInfo).toString()
+            } catch (_: Exception) {
+                binding.btnQuickAltPlayer.text = "เลือกเครื่องเล่น"
             }
         }
     }
 
     private fun openAllAppsDrawer(forDockSlot: Int?) {
         editingDockSlot = forDockSlot
-        binding.tvAppsDrawerTitle.text = if (forDockSlot != null) {
-            "เลือกแอปสำหรับปุ่มลัด #${forDockSlot + 1}"
-        } else {
-            "แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)"
+        binding.tvAppsDrawerTitle.text = when (forDockSlot) {
+            0, 1, 2 -> "เลือกแอปสำหรับปุ่มลัด Dock #${forDockSlot + 1}"
+            3 -> "เลือกแอปวิทยุ / เครื่องเล่นเพลงประจำรถ"
+            else -> "แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)"
         }
         appsAdapter.submitList(loadInstalledLaunchableApps())
         binding.overlayAllApps.visibility = View.VISIBLE
@@ -511,7 +730,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val hm = SimpleDateFormat("HH:mm", Locale.US).format(now.time)
         val sec = SimpleDateFormat(":ss", Locale.US).format(now.time)
         binding.tvMainClock.text = hm
-        binding.tvTopClock.text = hm
         binding.tvMainSeconds.text = sec
 
         val thaiDays = arrayOf("อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์")
@@ -526,12 +744,70 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMainDate.text = "$dayName $dayNum $monthName $buddhistYear"
     }
 
+    private fun scheduleAsyncStatusRefresh() {
+        if (bgExecutor.isShutdown) return
+        bgExecutor.execute {
+            val mediaState = MediaBackend.readState(this)
+            val netStatus = readNetworkStatus()
+            val btOn = readBluetoothOn()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                renderMediaState(mediaState)
+                renderConnectivity(netStatus, btOn)
+            }
+        }
+    }
+
+    private fun readNetworkStatus(): Pair<Boolean, String> {
+        return try {
+            val cm = connectivityManager ?: return false to "OFFLINE"
+            val network = cm.activeNetwork ?: return false to "OFFLINE"
+            val caps = cm.getNetworkCapabilities(network) ?: return false to "OFFLINE"
+            when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> true to "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> false to "4G/5G"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true to "LAN"
+                else -> true to "ONLINE"
+            }
+        } catch (_: Exception) {
+            false to "OFFLINE"
+        }
+    }
+
+    private fun readBluetoothOn(): Boolean {
+        return try {
+            Settings.Global.getInt(contentResolver, Settings.Global.BLUETOOTH_ON, 0) == 1
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun renderConnectivity(netStatus: Pair<Boolean, String>, btOn: Boolean) {
+        val (isWifiOrOnline, label) = netStatus
+        val primary = currentTheme.primaryColor
+        val muted = Color.rgb(142, 169, 152)
+
+        binding.ivNetIcon.setImageResource(
+            if (label == "4G/5G") R.drawable.ic_cellular else R.drawable.ic_wifi
+        )
+        binding.tvNetStatus.text = label
+        val netColor = if (label == "OFFLINE") muted else primary
+        binding.ivNetIcon.setColorFilter(netColor)
+        binding.tvNetStatus.setTextColor(if (label == "OFFLINE") muted else Color.rgb(236, 249, 240))
+
+        binding.tvBtStatus.text = if (btOn) "BT ON" else "BT OFF"
+        binding.ivBtIcon.setColorFilter(if (btOn) primary else muted)
+        binding.tvBtStatus.setTextColor(if (btOn) Color.rgb(236, 249, 240) else muted)
+    }
+
     private fun renderMediaState(state: NowPlayingState) {
         binding.audioSpectrum.setPlaying(state.isPlaying)
         binding.tvMediaSource.text = state.sourceApp.ifEmpty { "MEDIA" }.uppercase(Locale.US)
         binding.tvMediaTitle.text = state.title
         binding.tvMediaArtist.text = state.artist
-        binding.btnMediaPlayPause.text = if (state.isPlaying) "⏸" else "▶"
+        binding.btnMediaPlayPause.setIconResource(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        )
 
         if (state.supportsMetadata && !state.hasAccess) {
             binding.btnMediaPermHint.visibility = View.VISIBLE
@@ -564,57 +840,83 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     @SuppressLint("MissingPermission")
-    private fun startLocationUpdates() {
-        val lm = locationManager ?: return
-        if (!hasLocationPermission()) return
-
-        try {
-            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 0f, this)
-                lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { onLocationChanged(it) }
-            }
-            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 10f, this)
-                if (lastLat == null) {
-                    lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { onLocationChanged(it) }
+    private fun startLocationUpdatesAsync() {
+        val handler = gpsHandler ?: return
+        handler.removeCallbacksAndMessages(null)
+        handler.post {
+            val lm = locationManager ?: return@post
+            if (!hasLocationPermission()) return@post
+            try {
+                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 0f, this, handler.looper)
+                    val lastGps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                    if (lastGps != null) {
+                        runOnUiThread { onLocationChanged(lastGps) }
+                    }
                 }
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssCallback == null) {
-                val cb = object : GnssStatus.Callback() {
-                    override fun onSatelliteStatusChanged(status: GnssStatus) {
-                        var used = 0
-                        for (i in 0 until status.satelliteCount) {
-                            if (status.usedInFix(i)) used++
-                        }
-                        binding.tvGpsStatus.text = if (used > 0) {
-                            getString(R.string.gps_locked, used)
-                        } else {
-                            getString(R.string.gps_searching)
+                if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 10f, this, handler.looper)
+                    if (lastLat == null) {
+                        val lastNet = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                        if (lastNet != null) {
+                            runOnUiThread { onLocationChanged(lastNet) }
                         }
                     }
                 }
-                gnssCallback = cb
-                lm.registerGnssStatusCallback(cb, Handler(Looper.getMainLooper()))
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssCallback == null) {
+                    val cb = object : GnssStatus.Callback() {
+                        override fun onSatelliteStatusChanged(status: GnssStatus) {
+                            var used = 0
+                            for (i in 0 until status.satelliteCount) {
+                                if (status.usedInFix(i)) used++
+                            }
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                binding.tvGpsStatus.text = if (used > 0) {
+                                    getString(R.string.gps_locked, used)
+                                } else {
+                                    getString(R.string.gps_searching)
+                                }
+                            }
+                        }
+                    }
+                    gnssCallback = cb
+                    lm.registerGnssStatusCallback(cb, handler)
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        binding.tvGpsStatus.text = getString(R.string.gps_searching)
+                    }
+                }
             }
-        } catch (_: Exception) {
-            binding.tvGpsStatus.text = getString(R.string.gps_searching)
         }
     }
 
-    private fun stopLocationUpdates() {
-        val lm = locationManager ?: return
-        try {
-            lm.removeUpdates(this)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                gnssCallback?.let { lm.unregisterGnssStatusCallback(it) }
-                gnssCallback = null
+    private fun stopLocationUpdatesAsync() {
+        val handler = gpsHandler ?: return
+        handler.post {
+            val lm = locationManager ?: return@post
+            try {
+                lm.removeUpdates(this)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    gnssCallback?.let { lm.unregisterGnssStatusCallback(it) }
+                    gnssCallback = null
+                }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
     }
 
     override fun onLocationChanged(location: Location) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) onLocationChanged(location)
+            }
+            return
+        }
+
         lastLat = location.latitude
         lastLon = location.longitude
 

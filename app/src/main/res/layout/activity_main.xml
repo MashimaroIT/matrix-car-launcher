@@ -18,75 +18,78 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <!-- Top Status Bar -->
+        <!-- Clean Top Status Bar: GPS on left, Wi-Fi / 4G + Bluetooth on right -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
+            android:layout_height="30dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="6dp">
 
-            <View
-                android:id="@+id/gpsStatusDot"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:background="@color/hud_primary" />
+            <ImageView
+                android:id="@+id/ivGpsIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_gps" />
 
             <TextView
                 android:id="@+id/tvGpsStatus"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
+                android:layout_weight="1"
                 android:fontFamily="@font/chakra_petch_medium"
                 android:text="@string/gps_searching"
                 android:textColor="@color/hud_text_primary"
                 android:textSize="13sp" />
 
+            <ImageView
+                android:id="@+id/ivNetIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_wifi" />
+
             <TextView
-                android:id="@+id/tvTopStatus"
-                android:layout_width="0dp"
+                android:id="@+id/tvNetStatus"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginStart="5dp"
+                android:layout_marginEnd="14dp"
                 android:fontFamily="@font/chakra_petch_bold"
-                android:gravity="center"
-                android:text="MATRIX CAR HUD"
-                android:textColor="@color/hud_text_secondary"
+                android:text="Wi-Fi"
+                android:textColor="@color/hud_text_primary"
                 android:textSize="12sp" />
 
+            <ImageView
+                android:id="@+id/ivBtIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_bluetooth" />
+
             <TextView
-                android:id="@+id/tvTopClock"
+                android:id="@+id/tvBtStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
-                android:fontFamily="@font/orbitron_bold"
-                android:text="09:30"
-                android:textColor="@color/hud_text_primary"
-                android:textSize="14sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSwitchHome"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
-                android:text="หน้าหลักเดิม"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/chakra_petch_bold"
+                android:text="BT OFF"
                 android:textColor="@color/hud_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Center 3-Column Dashboard -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginVertical="10dp"
+            android:layout_marginVertical="8dp"
             android:layout_weight="1"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <!-- Left Column: GPS Speedometer + Compass Tape + Max/Alt -->
+            <!-- Left Column: GPS Speedometer + Compass Tape + Max/Direction/Altitude -->
             <com.puy.matrixcarlauncher.HudCardView
                 android:id="@+id/cardSpeed"
                 android:layout_width="0dp"
@@ -147,7 +150,7 @@
                             android:id="@+id/boxMaxSpeed"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="0.78"
                             android:clickable="true"
                             android:focusable="true"
                             android:orientation="vertical">
@@ -167,13 +170,13 @@
                                 android:fontFamily="@font/orbitron_bold"
                                 android:text="0 km/h"
                                 android:textColor="@color/hud_text_primary"
-                                android:textSize="13sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="1.44"
                             android:gravity="center_horizontal"
                             android:orientation="vertical">
 
@@ -194,13 +197,13 @@
                                 android:maxLines="1"
                                 android:text="รอเคลื่อนที่"
                                 android:textColor="@color/hud_text_primary"
-                                android:textSize="13sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="0.78"
                             android:gravity="end"
                             android:orientation="vertical">
 
@@ -219,13 +222,13 @@
                                 android:fontFamily="@font/orbitron_bold"
                                 android:text="-- m"
                                 android:textColor="@color/hud_text_primary"
-                                android:textSize="13sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.puy.matrixcarlauncher.HudCardView>
 
-            <!-- Center Column: Cockpit Clock + Rich Weather -->
+            <!-- Center Column: Cockpit Clock + Spacious Weather -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -238,7 +241,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_marginBottom="10dp"
-                    android:layout_weight="1.15"
+                    android:layout_weight="1.12"
                     android:padding="16dp">
 
                     <LinearLayout
@@ -292,7 +295,7 @@
                             android:fontFamily="@font/chakra_petch_bold"
                             android:text="พฤหัสบดี 10 ธันวาคม 2569"
                             android:textColor="@color/hud_text_primary"
-                            android:textSize="17sp" />
+                            android:textSize="16sp" />
                     </LinearLayout>
                 </com.puy.matrixcarlauncher.HudCardView>
 
@@ -300,82 +303,89 @@
                     android:id="@+id/cardWeather"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_weight="0.9"
+                    android:layout_weight="0.93"
                     android:clickable="true"
                     android:focusable="true"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvWeatherEmoji"
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:layout_marginEnd="12dp"
-                            android:background="#18FFFFFF"
-                            android:gravity="center"
-                            android:text="⛅"
-                            android:textSize="32sp" />
+                        android:orientation="vertical">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <TextView
-                                android:id="@+id/tvWeatherPlace"
+                                android:id="@+id/tvWeatherEmoji"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_marginEnd="10dp"
+                                android:background="#18FFFFFF"
+                                android:gravity="center"
+                                android:text="⛅"
+                                android:textSize="28sp" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvWeatherPlace"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:maxLines="1"
+                                    android:text="ตำแหน่งปัจจุบัน"
+                                    android:textColor="@color/hud_text_primary"
+                                    android:textSize="15sp" />
+
+                                <TextView
+                                    android:id="@+id/tvWeatherCondition"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="@string/weather_offline"
+                                    android:textColor="@color/hud_text_secondary"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvWeatherTemp"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:maxLines="1"
-                                android:text="ตำแหน่งปัจจุบัน"
+                                android:layout_marginStart="8dp"
+                                android:fontFamily="@font/orbitron_bold"
+                                android:text="--°C"
                                 android:textColor="@color/hud_text_primary"
-                                android:textSize="18sp" />
-
-                            <TextView
-                                android:id="@+id/tvWeatherCondition"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:maxLines="1"
-                                android:text="@string/weather_offline"
-                                android:textColor="@color/hud_text_secondary"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvWeatherDetails"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:maxLines="1"
-                                android:text="แตะเพื่ออัปเดตสภาพอากาศ"
-                                android:textColor="@color/hud_text_secondary"
-                                android:textSize="12sp" />
+                                android:textSize="32sp" />
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/tvWeatherTemp"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tvWeatherDetails"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/orbitron_bold"
-                            android:text="--°C"
-                            android:textColor="@color/hud_text_primary"
-                            android:textSize="34sp" />
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:maxLines="1"
+                            android:text="แตะเพื่ออัปเดตสภาพอากาศ"
+                            android:textColor="@color/hud_text_secondary"
+                            android:textSize="13sp" />
                     </LinearLayout>
                 </com.puy.matrixcarlauncher.HudCardView>
             </LinearLayout>
 
-            <!-- Right Column: Audio Spectrum + Media + Volume HUD -->
+            <!-- Right Column: Multi-Style EQ + Media + Quick Media Apps + Vector Controls -->
             <com.puy.matrixcarlauncher.HudCardView
                 android:id="@+id/cardMedia"
                 android:layout_width="0dp"
@@ -413,11 +423,10 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- Dynamic Audio Equalizer Spectrum -->
                     <com.puy.matrixcarlauncher.AudioSpectrumView
                         android:id="@+id/audioSpectrum"
                         android:layout_width="match_parent"
-                        android:layout_height="74dp"
+                        android:layout_height="88dp"
                         android:layout_marginTop="12dp" />
 
                     <LinearLayout
@@ -446,7 +455,7 @@
                             android:ellipsize="end"
                             android:fontFamily="@font/chakra_petch_medium"
                             android:maxLines="2"
-                            android:text="กดปุ่ม ⏮ ⏯ ⏭ หรือเปิด YT Music"
+                            android:text="กดปุ่มควบคุมด้านล่างเพื่อเล่น / ข้ามเพลง"
                             android:textColor="@color/hud_text_secondary"
                             android:textSize="13sp" />
 
@@ -462,64 +471,44 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- Quick Volume Control + Direct YT Music Launch -->
+                    <!-- Quick Media App Launchers (no broken volume slider) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
                         android:layout_marginBottom="10dp"
-                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnVolDown"
+                            android:id="@+id/btnQuickYtMusic"
                             style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="46dp"
-                            android:layout_height="40dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="🔉"
-                            android:textSize="16sp" />
-
-                        <com.google.android.material.slider.Slider
-                            android:id="@+id/sliderVolume"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="4dp"
-                            android:layout_weight="1"
-                            android:stepSize="5"
-                            android:valueFrom="0"
-                            android:valueTo="100" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnVolUp"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="46dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:padding="0dp"
-                            android:text="🔊"
-                            android:textSize="16sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenYtMusic"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="40dp"
+                            android:layout_weight="1"
                             android:fontFamily="@font/chakra_petch_bold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:paddingHorizontal="12dp"
-                            android:text="▶ YT Music"
-                            android:textSize="12sp" />
+                            android:text="YT Music"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_music_note"
+                            app:iconSize="16dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnQuickAltPlayer"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/chakra_petch_bold"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="เลือกเครื่องเล่น"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_apps"
+                            app:iconSize="15dp" />
                     </LinearLayout>
 
-                    <!-- Primary Large Playback Buttons -->
+                    <!-- Primary Large Vector Playback Controls -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
@@ -533,8 +522,10 @@
                             android:layout_height="52dp"
                             android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:text="⏮"
-                            android:textSize="20sp" />
+                            app:icon="@drawable/ic_skip_previous"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="26dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnMediaPlayPause"
@@ -542,9 +533,11 @@
                             android:layout_height="54dp"
                             android:layout_marginEnd="8dp"
                             android:layout_weight="1.2"
-                            android:text="⏯"
-                            android:textColor="#041509"
-                            android:textSize="22sp" />
+                            app:icon="@drawable/ic_play"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="28dp"
+                            app:iconTint="#041509" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnMediaNext"
@@ -552,143 +545,171 @@
                             android:layout_width="0dp"
                             android:layout_height="52dp"
                             android:layout_weight="1"
-                            android:text="⏭"
-                            android:textSize="20sp" />
+                            app:icon="@drawable/ic_skip_next"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="26dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.puy.matrixcarlauncher.HudCardView>
         </LinearLayout>
 
-        <!-- Bottom Quick-Launch Dock (Large Car-Friendly Buttons) -->
+        <!-- Unified Bottom Quick-Launch Dock (Solid dark panels + theme border + no clipped text) -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="70dp"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/dockBtn0"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="#CC0C1911"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="8dp">
 
                 <ImageView
                     android:id="@+id/dockIcon0"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/dockLabel0"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:fontFamily="@font/chakra_petch_bold"
                     android:maxLines="1"
                     android:text="@string/dock_maps"
                     android:textColor="@color/hud_text_primary"
-                    android:textSize="16sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/dockBtn1"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
-                android:background="#CC0C1911"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1.1"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="8dp">
 
                 <ImageView
                     android:id="@+id/dockIcon1"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/dockLabel1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:fontFamily="@font/chakra_petch_bold"
                     android:maxLines="1"
                     android:text="@string/dock_yt_music"
                     android:textColor="@color/hud_text_primary"
-                    android:textSize="16sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/dockBtn2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="#CC0C1911"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="8dp">
 
                 <ImageView
                     android:id="@+id/dockIcon2"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/dockLabel2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:fontFamily="@font/chakra_petch_bold"
                     android:maxLines="1"
                     android:text="@string/dock_youtube"
                     android:textColor="@color/hud_text_primary"
-                    android:textSize="16sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
+            <LinearLayout
                 android:id="@+id/dockBtnSettings"
-                style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="0.82"
-                android:fontFamily="@font/chakra_petch_bold"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="⚙ ตั้งค่า"
-                android:textColor="@color/hud_text_primary"
-                android:textSize="15sp"
-                app:cornerRadius="12dp" />
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp">
 
-            <com.google.android.material.button.MaterialButton
+                <ImageView
+                    android:id="@+id/ivSettingsIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_settings" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="@font/chakra_petch_bold"
+                    android:text="@string/dock_settings"
+                    android:textColor="@color/hud_text_primary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/dockBtnAllApps"
-                style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="0.92"
-                android:fontFamily="@font/chakra_petch_bold"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="⊞ แอปทั้งหมด"
-                android:textColor="@color/hud_primary"
-                android:textSize="15sp"
-                app:cornerRadius="12dp" />
+                android:layout_weight="0.95"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp">
+
+                <ImageView
+                    android:id="@+id/ivAppsIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_apps" />
+
+                <TextView
+                    android:id="@+id/tvAllAppsLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="@font/chakra_petch_bold"
+                    android:text="@string/dock_all_apps"
+                    android:textColor="@color/hud_primary"
+                    android:textSize="14sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -697,7 +718,7 @@
         android:id="@+id/overlayAllApps"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#EC040A07"
+        android:background="#EE040A07"
         android:clickable="true"
         android:focusable="true"
         android:orientation="vertical"
@@ -742,19 +763,20 @@
         android:id="@+id/overlaySettings"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#DE030805"
+        android:background="#E0030805"
         android:clickable="true"
         android:focusable="true"
-        android:padding="28dp"
+        android:padding="24dp"
         android:visibility="gone">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSettingsDialog"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             app:cardBackgroundColor="#0D1811"
             app:cardCornerRadius="18dp"
             app:strokeColor="@color/hud_primary"
-            app:strokeWidth="1dp">
+            app:strokeWidth="1.5dp">
 
             <ScrollView
                 android:layout_width="match_parent"
@@ -773,6 +795,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tvSettingsHeader"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -824,6 +847,23 @@
                         app:selectionRequired="true"
                         app:singleSelection="true" />
 
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="รูปแบบแท่ง EQ (Equalizer Style)"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupEqStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true" />
+
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchMatrixRain"
                         android:layout_width="match_parent"
@@ -837,7 +877,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -868,10 +908,49 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="💡 เคล็ดลับ: กดค้างที่ปุ่ม Maps / YT Music / YouTube บน Dock เพื่อเปลี่ยนแอปได้ และแตะตรง MAX SPEED เพื่อรีเซ็ต"
-                        android:textColor="@color/hud_text_secondary"
-                        android:textSize="13sp" />
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="เปลี่ยนแอปปุ่มลัด Dock ด้านล่าง (หรือกดค้างที่ปุ่ม Dock โดยตรงก็ได้)"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPickDock0"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:text="ปุ่มที่ 1: Maps"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPickDock1"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:text="ปุ่มที่ 2: YT Music"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPickDock2"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:text="ปุ่มที่ 3: YouTube"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -916,7 +995,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/chakra_petch_bold"
-                            android:text="ตั้งเป็นหน้าหลัก"
+                            android:text="สลับ / ตั้งหน้าหลัก"
                             android:textColor="#041509" />
                     </LinearLayout>
                 </LinearLayout>
