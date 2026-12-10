@@ -32,6 +32,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var suppressSettingsListeners = false
     private var isResumedState = false
     private var screenReceiverRegistered = false
+    private var locationStarted = false
 
     private val dockDefaults = listOf(
         DockDefault(0, "com.google.android.apps.maps", "Maps"),
@@ -216,11 +218,23 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     override fun onDestroy() {
         unregisterScreenReceiver()
         mainHandler.removeCallbacksAndMessages(null)
-        stopLocationUpdatesAsync()
-        gpsThread?.quitSafely()
+        val threadToQuit = gpsThread
+        val handler = gpsHandler
         gpsThread = null
         gpsHandler = null
-        bgExecutor.shutdownNow()
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null)
+            handler.post {
+                stopLocationUpdatesOnGpsThread()
+                threadToQuit?.quitSafely()
+            }
+        } else {
+            threadToQuit?.quitSafely()
+        }
+        try {
+            bgExecutor.shutdown()
+        } catch (_: Throwable) {
+        }
         super.onDestroy()
     }
 
@@ -257,16 +271,19 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun registerScreenReceiver() {
         if (screenReceiverRegistered) return
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-            addAction(Intent.ACTION_SCREEN_ON)
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(screenReceiver, filter)
+            }
+            screenReceiverRegistered = true
+        } catch (_: Throwable) {
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(screenReceiver, filter)
-        }
-        screenReceiverRegistered = true
     }
 
     private fun unregisterScreenReceiver() {
@@ -279,11 +296,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun hideSystemBarsForCarHud() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = WindowInsetsControllerCompat(window, binding.root)
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        try {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            val controller = WindowInsetsControllerCompat(window, binding.root)
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } catch (_: Throwable) {
+        }
     }
 
     private fun setupAppsDrawer() {
@@ -408,6 +428,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnChooseDefaultHome.setOnClickListener {
             openDefaultHomeChooser()
         }
+        binding.btnViewCrashLog.setOnClickListener {
+            val log = CarLauncherApp.getLastCrashLog(this) ?: "ไม่มีประวัติ Error"
+            AlertDialog.Builder(this)
+                .setTitle("ประวัติ Error ล่าสุด")
+                .setMessage(log)
+                .setPositiveButton("ปิด", null)
+                .setNegativeButton("ล้างประวัติ") { _, _ ->
+                    CarLauncherApp.clearCrashLog(this)
+                    binding.btnViewCrashLog.visibility = View.GONE
+                }
+                .show()
+        }
     }
 
     private fun setupControls() {
@@ -523,6 +555,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
+            binding.btnViewCrashLog.visibility =
+                if (CarLauncherApp.getLastCrashLog(this) != null) View.VISIBLE else View.GONE
         } finally {
             suppressSettingsListeners = false
         }
@@ -748,16 +782,22 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun scheduleAsyncStatusRefresh() {
-        if (bgExecutor.isShutdown) return
-        bgExecutor.execute {
-            val mediaState = MediaBackend.readState(this)
-            val netStatus = readNetworkStatus()
-            val btOn = readBluetoothOn()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                renderMediaState(mediaState)
-                renderConnectivity(netStatus, btOn)
+        if (bgExecutor.isShutdown || isFinishing || isDestroyed) return
+        try {
+            bgExecutor.execute {
+                try {
+                    val mediaState = MediaBackend.readState(this)
+                    val netStatus = readNetworkStatus()
+                    val btOn = readBluetoothOn()
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        renderMediaState(mediaState)
+                        renderConnectivity(netStatus, btOn)
+                    }
+                } catch (_: Throwable) {
+                }
             }
+        } catch (_: Throwable) {
         }
     }
 
@@ -850,8 +890,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     @SuppressLint("MissingPermission")
     private fun startLocationUpdatesAsync() {
         val handler = gpsHandler ?: return
-        handler.removeCallbacksAndMessages(null)
         handler.post {
+            if (!isResumedState || isFinishing || isDestroyed) return@post
+            if (locationStarted) return@post
             val lm = locationManager ?: return@post
             if (!hasLocationPermission()) return@post
             try {
@@ -859,7 +900,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 600L, 0f, this, handler.looper)
                     val lastGps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                     if (lastGps != null) {
-                        runOnUiThread { onLocationChanged(lastGps) }
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) onLocationChanged(lastGps)
+                        }
                     }
                 }
                 if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
@@ -867,7 +910,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     if (lastLat == null) {
                         val lastNet = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
                         if (lastNet != null) {
-                            runOnUiThread { onLocationChanged(lastNet) }
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) onLocationChanged(lastNet)
+                            }
                         }
                     }
                 }
@@ -875,24 +920,28 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssCallback == null) {
                     val cb = object : GnssStatus.Callback() {
                         override fun onSatelliteStatusChanged(status: GnssStatus) {
-                            var used = 0
-                            for (i in 0 until status.satelliteCount) {
-                                if (status.usedInFix(i)) used++
-                            }
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                binding.tvGpsStatus.text = if (used > 0) {
-                                    getString(R.string.gps_locked, used)
-                                } else {
-                                    getString(R.string.gps_searching)
+                            try {
+                                var used = 0
+                                for (i in 0 until status.satelliteCount) {
+                                    if (status.usedInFix(i)) used++
                                 }
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    binding.tvGpsStatus.text = if (used > 0) {
+                                        getString(R.string.gps_locked, used)
+                                    } else {
+                                        getString(R.string.gps_searching)
+                                    }
+                                }
+                            } catch (_: Throwable) {
                             }
                         }
                     }
                     gnssCallback = cb
                     lm.registerGnssStatusCallback(cb, handler)
                 }
-            } catch (_: Exception) {
+                locationStarted = true
+            } catch (_: Throwable) {
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
                         binding.tvGpsStatus.text = getString(R.string.gps_searching)
@@ -904,16 +953,25 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun stopLocationUpdatesAsync() {
         val handler = gpsHandler ?: return
+        handler.removeCallbacksAndMessages(null)
         handler.post {
-            val lm = locationManager ?: return@post
-            try {
-                lm.removeUpdates(this)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    gnssCallback?.let { lm.unregisterGnssStatusCallback(it) }
-                    gnssCallback = null
-                }
-            } catch (_: Exception) {
+            stopLocationUpdatesOnGpsThread()
+        }
+    }
+
+    private fun stopLocationUpdatesOnGpsThread() {
+        locationStarted = false
+        val lm = locationManager ?: return
+        try {
+            lm.removeUpdates(this)
+        } catch (_: Throwable) {
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                gnssCallback?.let { lm.unregisterGnssStatusCallback(it) }
+                gnssCallback = null
             }
+        } catch (_: Throwable) {
         }
     }
 
@@ -961,15 +1019,19 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type != Sensor.TYPE_ROTATION_VECTOR) return
+        if (event.values == null || event.values.size < 3) return
         if (System.currentTimeMillis() - lastGpsBearingUpdateMs < 5000L) return
 
-        val rotMatrix = FloatArray(9)
-        val orientation = FloatArray(3)
-        SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-        SensorManager.getOrientation(rotMatrix, orientation)
-        var deg = Math.toDegrees(orientation[0].toDouble()).toFloat()
-        if (deg < 0f) deg += 360f
-        updateCompass(deg)
+        try {
+            val rotMatrix = FloatArray(9)
+            val orientation = FloatArray(3)
+            SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
+            SensorManager.getOrientation(rotMatrix, orientation)
+            var deg = Math.toDegrees(orientation[0].toDouble()).toFloat()
+            if (deg < 0f) deg += 360f
+            updateCompass(deg)
+        } catch (_: Throwable) {
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

@@ -1006,6 +1006,18 @@
                             android:text="สลับ / ตั้งหน้าหลัก"
                             android:textColor="#041509" />
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnViewCrashLog"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="⚠ พบข้อมูล Error ล่าสุด (แตะเพื่อดู)"
+                        android:textColor="#FFB74D"
+                        android:visibility="gone"
+                        app:strokeColor="#FFB74D" />
                 </LinearLayout>
             </ScrollView>
         </com.google.android.material.card.MaterialCardView>

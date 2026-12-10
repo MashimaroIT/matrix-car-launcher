@@ -1,1 +1,2 @@
+-keep class com.puy.matrixcarlauncher.CarLauncherApp { *; }
 -keep class com.puy.matrixcarlauncher.MainActivity { *; }
