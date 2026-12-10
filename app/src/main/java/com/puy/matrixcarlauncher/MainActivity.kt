@@ -628,7 +628,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         binding.switchAmbientFlow.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedStateChangeListener
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.ambientBorderFlow = checked
             applyCurrentTheme()
         }
