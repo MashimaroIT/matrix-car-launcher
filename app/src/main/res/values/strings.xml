@@ -112,7 +112,6 @@
     <string name="settings_switch_ambient_flow">Ambient Light Border Flow (Rainbow RGB — Off = Smooth Static)</string>
     <string name="settings_rain_speed_label">Matrix Rain Speed</string>
     <string name="settings_switch_startup_sweep">Ignition Gauge Sweep on Startup / Wake</string>
-    <string name="settings_switch_hud_mirror">Windshield HUD Mirror Mode (Horizontal Flip)</string>
 
     <string name="settings_section_speed_limit">Speed Limit Alert (km/h)</string>
     <string name="speed_limit_off">Off</string>
@@ -129,6 +128,7 @@
 
     <string name="settings_section_locale_units">Language, Time &amp; Temperature</string>
     <string name="settings_lang_label">Language</string>
+    <string name="lang_auto">System (Auto)</string>
     <string name="lang_th">ไทย (TH)</string>
     <string name="lang_en">English (EN)</string>
     <string name="time_24h">24h</string>

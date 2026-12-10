@@ -224,17 +224,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         gpsThread = HandlerThread("CarGpsThread").apply { start() }
         gpsHandler = Handler(gpsThread!!.looper)
 
-        binding.hudMirrorContainer.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            v.pivotX = v.width * 0.5f
-            v.pivotY = v.height * 0.5f
-        }
-
         setupAppsDrawer()
         setupSettingsPanel()
         setupControls()
         applyCurrentTheme()
         applyNightDimmer()
-        applyHudMirror()
         refreshDockSlots()
         loadCachedWeather()
         restoreLastCompass()
@@ -523,8 +517,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupDimmer.addView(chip)
         }
 
-        // Language chips (TH / EN)
-        listOf("th" to R.string.lang_th, "en" to R.string.lang_en).forEach { (tagCode, resId) ->
+        // Language chips (System Auto / TH / EN)
+        listOf(
+            "" to R.string.lang_auto,
+            "th" to R.string.lang_th,
+            "en" to R.string.lang_en
+        ).forEach { (tagCode, resId) ->
             val chip = Chip(this).apply {
                 id = View.generateViewId()
                 text = getString(resId)
@@ -638,12 +636,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             prefs.startupSweepEnabled = checked
         }
 
-        binding.switchHudMirror.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.hudMirrorEnabled = checked
-            applyHudMirror()
-        }
-
         binding.sliderRainSpeed.addOnChangeListener { _, value, fromUser ->
             if (!fromUser || suppressSettingsListeners) return@addOnChangeListener
             val speed = value.toInt().coerceIn(4, 20) / 10f
@@ -673,9 +665,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.chipGroupLanguage.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
             val langTag = group.findViewById<Chip>(checkedIds.first())?.tag as? String ?: return@setOnCheckedStateChangeListener
-            val currentTag = getActiveLanguageCode()
-            if (currentTag != langTag) {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(langTag))
+            val currentSelection = getSelectedLanguageSetting()
+            if (currentSelection != langTag) {
+                val locales = if (langTag.isEmpty()) {
+                    LocaleListCompat.getEmptyLocaleList()
+                } else {
+                    LocaleListCompat.forLanguageTags(langTag)
+                }
+                AppCompatDelegate.setApplicationLocales(locales)
             }
         }
 
@@ -929,14 +926,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
             binding.switchAmbientFlow.isChecked = prefs.ambientBorderFlow
             binding.switchStartupSweep.isChecked = prefs.startupSweepEnabled
-            binding.switchHudMirror.isChecked = prefs.hudMirrorEnabled
 
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
 
             checkChipByTag(binding.chipGroupDimmer, prefs.nightDimmer)
-            checkChipByTag(binding.chipGroupLanguage, getActiveLanguageCode())
+            checkChipByTag(binding.chipGroupLanguage, getSelectedLanguageSetting())
             checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
             checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
 
@@ -977,13 +973,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun applyNightDimmer() {
         binding.dimmerOverlay.alpha = prefs.nightDimmer.overlayAlpha
-    }
-
-    private fun applyHudMirror() {
-        val c = binding.hudMirrorContainer
-        c.pivotX = c.width * 0.5f
-        c.pivotY = c.height * 0.5f
-        c.scaleX = if (prefs.hudMirrorEnabled) -1f else 1f
     }
 
     private fun applyCurrentTheme() {
@@ -1052,8 +1041,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchAutoDayNight,
             binding.switchMatrixRain,
             binding.switchAmbientFlow,
-            binding.switchStartupSweep,
-            binding.switchHudMirror
+            binding.switchStartupSweep
         )
         switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
 
@@ -1226,6 +1214,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
             startActivity(Intent.createChooser(selector, getString(R.string.settings_choose_home_title)))
         }
+    }
+
+    private fun getSelectedLanguageSetting(): String {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        if (appLocales.isEmpty) return ""
+        return if (appLocales[0]?.language == "th") "th" else "en"
     }
 
     private fun getActiveLanguageCode(): String {

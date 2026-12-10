@@ -109,10 +109,6 @@ class LauncherPrefs(context: Context) {
         get() = NightDimmerLevel.fromLevel(prefs.getInt(KEY_NIGHT_DIMMER, NightDimmerLevel.OFF.level))
         set(value) = prefs.edit().putInt(KEY_NIGHT_DIMMER, value.level).apply()
 
-    var hudMirrorEnabled: Boolean
-        get() = prefs.getBoolean(KEY_HUD_MIRROR, false)
-        set(value) = prefs.edit().putBoolean(KEY_HUD_MIRROR, value).apply()
-
     // --- Time & Temperature Units (Speed fixed to km/h for v2.0 test) ---
     var timeFormat24h: Boolean
         get() = prefs.getBoolean(KEY_TIME_24H, true)
@@ -220,7 +216,6 @@ class LauncherPrefs(context: Context) {
         private const val KEY_STARTUP_SWEEP = "startup_sweep_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_kmh"
         private const val KEY_NIGHT_DIMMER = "night_dimmer_level"
-        private const val KEY_HUD_MIRROR = "hud_mirror_enabled"
         private const val KEY_TIME_24H = "time_format_24h"
         private const val KEY_TEMP_FAHRENHEIT = "temp_unit_fahrenheit"
 

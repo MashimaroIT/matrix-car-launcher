@@ -5,24 +5,18 @@
     android:layout_height="match_parent"
     android:background="@color/hud_bg">
 
-    <!-- Projection layer (only this layer flips horizontally in Windshield HUD Mirror Mode) -->
-    <FrameLayout
-        android:id="@+id/hudMirrorContainer"
+    <com.puy.matrixcarlauncher.MatrixBackgroundView
+        android:id="@+id/matrixBg"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent" />
 
-        <com.puy.matrixcarlauncher.MatrixBackgroundView
-            android:id="@+id/matrixBg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <!-- Main Responsive Landscape Car HUD Layout -->
-        <LinearLayout
-            android:id="@+id/hudRoot"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="@dimen/hud_root_padding">
+    <!-- Main Responsive Landscape Car HUD Layout -->
+    <LinearLayout
+        android:id="@+id/hudRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="@dimen/hud_root_padding">
 
             <!-- Clean Top Status Bar: GPS on left, Wi-Fi / 4G + Bluetooth on right -->
             <LinearLayout
@@ -824,7 +818,6 @@
                 </com.puy.matrixcarlauncher.HudDockButton>
             </LinearLayout>
         </LinearLayout>
-    </FrameLayout>
 
     <!-- In-App Night Dimmer Overlay (Dims HUD projection only, keeps Settings/AllApps bright & ILL safe) -->
     <View
@@ -1100,16 +1093,6 @@
                         android:textColor="@color/hud_text_primary"
                         android:textSize="14sp" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchHudMirror"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="@string/settings_switch_hud_mirror"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1186,20 +1169,20 @@
                         android:textColor="@color/hud_text_primary"
                         android:textSize="15sp" />
 
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupLanguage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupLanguage"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="14dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
 
                         <com.google.android.material.chip.ChipGroup
                             android:id="@+id/chipGroupTimeFormat"
