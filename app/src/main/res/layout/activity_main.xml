@@ -426,8 +426,8 @@
                     <com.puy.matrixcarlauncher.AudioSpectrumView
                         android:id="@+id/audioSpectrum"
                         android:layout_width="match_parent"
-                        android:layout_height="88dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_height="96dp"
+                        android:layout_marginTop="10dp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -866,6 +866,23 @@
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chipGroupEqStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="สีของ EQ (Equalizer Color)"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupEqColor"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"

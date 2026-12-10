@@ -51,6 +51,9 @@ class MatrixBackgroundView @JvmOverloads constructor(
     private var speeds = FloatArray(0)
     private var lengths = IntArray(0)
     private var active = BooleanArray(0)
+    private var colColors = IntArray(0)
+    private var colTailColors = IntArray(0)
+    private val hsvScratch = FloatArray(3)
 
     private val tickRunnable = Runnable {
         if (isRunning && rainEnabled) invalidate()
@@ -94,6 +97,18 @@ class MatrixBackgroundView @JvmOverloads constructor(
         speeds = FloatArray(cols) { 5.5f + random.nextFloat() * 8.0f }
         lengths = IntArray(cols) { 14 + random.nextInt(14) }
         active = BooleanArray(cols) { random.nextFloat() < 0.78f }
+        colColors = IntArray(cols) { c ->
+            hsvScratch[0] = ((c * 14f) % 360f)
+            hsvScratch[1] = 0.90f
+            hsvScratch[2] = 1.0f
+            Color.HSVToColor(hsvScratch)
+        }
+        colTailColors = IntArray(cols) { c ->
+            hsvScratch[0] = ((c * 14f) % 360f)
+            hsvScratch[1] = 0.95f
+            hsvScratch[2] = 0.35f
+            Color.HSVToColor(hsvScratch)
+        }
         glyphPaint.textSize = cellPx * 0.90f
     }
 
@@ -130,6 +145,7 @@ class MatrixBackgroundView @JvmOverloads constructor(
         val dt = if (lastTickMs == 0L) 0.033f else ((now - lastTickMs) / 1000f).coerceIn(0.001f, 0.05f)
         lastTickMs = now
 
+        val isRainbow = theme.isRainbow
         val pR = Color.red(theme.primaryColor)
         val pG = Color.green(theme.primaryColor)
         val pB = Color.blue(theme.primaryColor)
@@ -156,6 +172,15 @@ class MatrixBackgroundView @JvmOverloads constructor(
 
             if (!active[c]) continue
 
+            val cPrimary = if (isRainbow) colColors[c] else theme.primaryColor
+            val cTail = if (isRainbow) colTailColors[c] else theme.tailColor
+            val cpR = if (isRainbow) Color.red(cPrimary) else pR
+            val cpG = if (isRainbow) Color.green(cPrimary) else pG
+            val cpB = if (isRainbow) Color.blue(cPrimary) else pB
+            val ctR = if (isRainbow) Color.red(cTail) else tR
+            val ctG = if (isRainbow) Color.green(cTail) else tG
+            val ctB = if (isRainbow) Color.blue(cTail) else tB
+
             val x = c * colStep + cellPx * 0.5f
             val startRow = max(0, newHead - trailLen)
             val endRow = min(rows - 1, newHead)
@@ -175,9 +200,9 @@ class MatrixBackgroundView @JvmOverloads constructor(
                 } else {
                     val t = (1f - dist.toFloat() / trailLen.toFloat()).coerceIn(0f, 1f)
                     val fade = t * t
-                    val rr = (tR + (pR - tR) * t).toInt()
-                    val gg = (tG + (pG - tG) * t).toInt()
-                    val bb = (tB + (pB - tB) * t).toInt()
+                    val rr = (ctR + (cpR - ctR) * t).toInt()
+                    val gg = (ctG + (cpG - ctG) * t).toInt()
+                    val bb = (ctB + (cpB - ctB) * t).toInt()
                     glyphPaint.color = Color.argb((20 + fade * 135).toInt().coerceIn(0, 255), rr, gg, bb)
                 }
                 canvas.drawText(glyphs, slot, 1, x, y, glyphPaint)

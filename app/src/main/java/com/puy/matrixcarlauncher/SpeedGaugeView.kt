@@ -3,8 +3,10 @@ package com.puy.matrixcarlauncher
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
@@ -75,10 +77,33 @@ class SpeedGaugeView @JvmOverloads constructor(
     }
 
     private val arcBounds = RectF()
+    private var rainbowShader: SweepGradient? = null
+    private val rainbowMatrix = Matrix()
+    private var lastShaderW = 0
+    private var lastShaderH = 0
+    private val hsvScratch = FloatArray(3)
 
     fun setTheme(newTheme: CarHudTheme) {
         theme = newTheme
         invalidate()
+    }
+
+    private fun ensureRainbowShader(cx: Float, cy: Float) {
+        if (rainbowShader != null && width == lastShaderW && height == lastShaderH) return
+        lastShaderW = width
+        lastShaderH = height
+        val colors = intArrayOf(
+            Color.rgb(0, 255, 110),
+            Color.rgb(0, 229, 255),
+            Color.rgb(120, 110, 255),
+            Color.rgb(255, 65, 185),
+            Color.rgb(255, 210, 60),
+            Color.rgb(0, 255, 110)
+        )
+        val sg = SweepGradient(cx, cy, colors, null)
+        rainbowMatrix.setRotate(140f, cx, cy)
+        sg.setLocalMatrix(rainbowMatrix)
+        rainbowShader = sg
     }
 
     fun setSpeedKmh(kmh: Float) {
@@ -141,7 +166,14 @@ class SpeedGaugeView @JvmOverloads constructor(
             val lit = tickFrac <= fraction + 0.01f
             tickPaint.strokeWidth = if (isMajor) 3f else 1.5f
             tickPaint.color = if (lit) {
-                theme.primaryColor
+                if (theme.isRainbow) {
+                    hsvScratch[0] = (140f + tickFrac * 260f) % 360f
+                    hsvScratch[1] = 0.9f
+                    hsvScratch[2] = 1.0f
+                    Color.HSVToColor(hsvScratch)
+                } else {
+                    theme.primaryColor
+                }
             } else {
                 Color.argb(65, 255, 255, 255)
             }
@@ -159,16 +191,29 @@ class SpeedGaugeView @JvmOverloads constructor(
 
         // Glow + Active Progress Arc
         if (activeSweep > 1f) {
-            glowPaint.color = Color.argb(
-                65,
-                Color.red(theme.primaryColor),
-                Color.green(theme.primaryColor),
-                Color.blue(theme.primaryColor)
-            )
-            canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
+            if (theme.isRainbow) {
+                ensureRainbowShader(cx, cy)
+                glowPaint.shader = rainbowShader
+                glowPaint.alpha = 85
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
+                glowPaint.shader = null
+                glowPaint.alpha = 255
 
-            arcPaint.color = theme.primaryColor
-            canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+                arcPaint.shader = rainbowShader
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+                arcPaint.shader = null
+            } else {
+                glowPaint.color = Color.argb(
+                    65,
+                    Color.red(theme.primaryColor),
+                    Color.green(theme.primaryColor),
+                    Color.blue(theme.primaryColor)
+                )
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
+
+                arcPaint.color = theme.primaryColor
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+            }
         }
 
         // Center Speed Readout

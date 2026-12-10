@@ -3,8 +3,10 @@ package com.puy.matrixcarlauncher
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.widget.FrameLayout
 
@@ -34,6 +36,10 @@ class HudCardView @JvmOverloads constructor(
         strokeWidth = 4.5f
         strokeCap = Paint.Cap.SQUARE
     }
+
+    private var rainbowBorderShader: LinearGradient? = null
+    private var lastW = 0f
+    private var lastH = 0f
 
     init {
         setWillNotDraw(false)
@@ -67,16 +73,40 @@ class HudCardView @JvmOverloads constructor(
         fillPaint.color = theme.panelBgColor
         canvas.drawPath(path, fillPaint)
 
-        borderPaint.color = Color.argb(
-            85,
-            Color.red(theme.primaryColor),
-            Color.green(theme.primaryColor),
-            Color.blue(theme.primaryColor)
-        )
-        canvas.drawPath(path, borderPaint)
+        if (theme.isRainbow) {
+            if (rainbowBorderShader == null || w != lastW || h != lastH) {
+                lastW = w
+                lastH = h
+                rainbowBorderShader = LinearGradient(
+                    0f, 0f, w, h,
+                    intArrayOf(
+                        Color.rgb(0, 255, 130),
+                        Color.rgb(0, 229, 255),
+                        Color.rgb(170, 90, 255),
+                        Color.rgb(255, 80, 165)
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            borderPaint.shader = rainbowBorderShader
+            borderPaint.alpha = 135
+            canvas.drawPath(path, borderPaint)
+            borderPaint.shader = null
+            borderPaint.alpha = 255
 
-        // Glowing accent brackets on top-left & bottom-right corners
-        cornerPaint.color = theme.primaryColor
+            cornerPaint.shader = rainbowBorderShader
+        } else {
+            borderPaint.color = Color.argb(
+                85,
+                Color.red(theme.primaryColor),
+                Color.green(theme.primaryColor),
+                Color.blue(theme.primaryColor)
+            )
+            canvas.drawPath(path, borderPaint)
+            cornerPaint.shader = null
+            cornerPaint.color = theme.primaryColor
+        }
         val bracket = cut * 1.45f
         // Top-left chamfer accent
         canvas.drawLine(inset, inset + bracket, inset, inset + cut, cornerPaint)
@@ -87,6 +117,7 @@ class HudCardView @JvmOverloads constructor(
         canvas.drawLine(w - inset, h - inset - bracket, w - inset, h - inset - cut, cornerPaint)
         canvas.drawLine(w - inset, h - inset - cut, w - inset - cut, h - inset, cornerPaint)
         canvas.drawLine(w - inset - cut, h - inset, w - inset - bracket, h - inset, cornerPaint)
+        cornerPaint.shader = null
 
         super.onDraw(canvas)
     }

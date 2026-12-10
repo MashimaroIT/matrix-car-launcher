@@ -348,6 +348,17 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupEqStyle.addView(chip)
         }
 
+        EqColorMode.entries.forEach { mode ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = mode.label
+                tag = mode
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupEqColor.addView(chip)
+        }
+
         binding.chipGroupHudTheme.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
             val chip = group.findViewById<Chip>(checkedIds.first())
@@ -362,6 +373,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             val selected = chip?.tag as? EqStyle ?: return@setOnCheckedStateChangeListener
             prefs.eqStyle = selected
             binding.audioSpectrum.setEqStyle(selected)
+        }
+
+        binding.chipGroupEqColor.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val chip = group.findViewById<Chip>(checkedIds.first())
+            val selected = chip?.tag as? EqColorMode ?: return@setOnCheckedStateChangeListener
+            prefs.eqColorMode = selected
+            binding.audioSpectrum.setEqColorMode(selected)
         }
 
         binding.editCockpitTitle.addTextChangedListener(object : TextWatcher {
@@ -550,6 +569,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 }
             }
 
+            val eqCol = prefs.eqColorMode
+            for (i in 0 until binding.chipGroupEqColor.childCount) {
+                val chip = binding.chipGroupEqColor.getChildAt(i) as? Chip
+                if (chip?.tag == eqCol) {
+                    binding.chipGroupEqColor.check(chip.id)
+                    break
+                }
+            }
+
             binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
@@ -589,6 +617,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.compassBar.setTheme(currentTheme)
         binding.audioSpectrum.setTheme(currentTheme)
         binding.audioSpectrum.setEqStyle(prefs.eqStyle)
+        binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))

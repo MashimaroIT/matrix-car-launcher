@@ -6,12 +6,24 @@ import android.content.SharedPreferences
 enum class EqStyle(val id: String, val label: String) {
     CLASSIC_BARS("bars", "Classic Bars"),
     SEGMENTED_LED("led", "Segmented LED"),
+    RETRO_PEAK("retro_peak", "Retro Peak"),
     MIRROR_WAVE("mirror", "Mirror Wave"),
     PULSE_SCOPE("pulse", "Pulse Scope");
 
     companion object {
         fun fromId(id: String?): EqStyle =
-            entries.firstOrNull { it.id == id } ?: SEGMENTED_LED
+            entries.firstOrNull { it.id == id } ?: RETRO_PEAK
+    }
+}
+
+enum class EqColorMode(val id: String, val label: String) {
+    FOLLOW_THEME("theme", "ตามสีธีม"),
+    HIFI_CLASSIC("hifi", "Hi-Fi เขียว-เหลือง-แดง"),
+    RAINBOW_RGB("rainbow", "Rainbow RGB");
+
+    companion object {
+        fun fromId(id: String?): EqColorMode =
+            entries.firstOrNull { it.id == id } ?: FOLLOW_THEME
     }
 }
 
@@ -25,8 +37,12 @@ class LauncherPrefs(context: Context) {
         set(value) = prefs.edit().putString(KEY_THEME, value.id).apply()
 
     var eqStyle: EqStyle
-        get() = EqStyle.fromId(prefs.getString(KEY_EQ_STYLE, EqStyle.SEGMENTED_LED.id))
+        get() = EqStyle.fromId(prefs.getString(KEY_EQ_STYLE, EqStyle.RETRO_PEAK.id))
         set(value) = prefs.edit().putString(KEY_EQ_STYLE, value.id).apply()
+
+    var eqColorMode: EqColorMode
+        get() = EqColorMode.fromId(prefs.getString(KEY_EQ_COLOR, EqColorMode.FOLLOW_THEME.id))
+        set(value) = prefs.edit().putString(KEY_EQ_COLOR, value.id).apply()
 
     var matrixEnabled: Boolean
         get() = prefs.getBoolean(KEY_MATRIX_ENABLED, true)
@@ -97,6 +113,7 @@ class LauncherPrefs(context: Context) {
         private const val PREFS_NAME = "matrix_car_launcher_prefs"
         private const val KEY_THEME = "hud_theme"
         private const val KEY_EQ_STYLE = "eq_style"
+        private const val KEY_EQ_COLOR = "eq_color_mode"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
         private const val KEY_RAIN_SPEED = "rain_speed"
         private const val KEY_COCKPIT_TITLE = "cockpit_title"

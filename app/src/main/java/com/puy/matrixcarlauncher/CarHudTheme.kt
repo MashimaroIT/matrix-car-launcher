@@ -9,7 +9,8 @@ enum class CarHudTheme(
     val headColor: Int,
     val tailColor: Int,
     val borderColor: Int,
-    val panelBgColor: Int
+    val panelBgColor: Int,
+    val isRainbow: Boolean = false
 ) {
     MATRIX_GREEN(
         id = "matrix_green",
@@ -46,6 +47,16 @@ enum class CarHudTheme(
         tailColor = Color.rgb(115, 0, 28),
         borderColor = Color.argb(125, 255, 59, 92),
         panelBgColor = Color.argb(195, 20, 8, 12)
+    ),
+    RAINBOW_RGB(
+        id = "rainbow_rgb",
+        label = "Rainbow RGB",
+        primaryColor = Color.rgb(0, 229, 255),
+        headColor = Color.rgb(245, 252, 255),
+        tailColor = Color.rgb(55, 20, 95),
+        borderColor = Color.argb(140, 0, 229, 255),
+        panelBgColor = Color.argb(198, 6, 10, 18),
+        isRainbow = true
     );
 
     companion object {
