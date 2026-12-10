@@ -102,9 +102,9 @@ class SpeedGaugeView @JvmOverloads constructor(
         }
 
         val cx = w * 0.5f
-        val cy = h * 0.54f
-        val radius = min(w, h) * 0.40f
-        val stroke = (radius * 0.11f).coerceIn(10f, 22f)
+        val cy = h * 0.56f
+        val radius = min(w, h) * 0.45f
+        val stroke = (radius * 0.11f).coerceIn(10f, 24f)
 
         trackPaint.strokeWidth = stroke
         arcPaint.strokeWidth = stroke
@@ -172,12 +172,12 @@ class SpeedGaugeView @JvmOverloads constructor(
         }
 
         // Center Speed Readout
-        speedTextPaint.textSize = (radius * 0.58f).coerceIn(36f, 86f)
+        speedTextPaint.textSize = (radius * 0.64f).coerceIn(42f, 112f)
         speedTextPaint.color = theme.headColor
         val speedStr = displaySpeedKmh.roundToInt().toString()
         canvas.drawText(speedStr, cx, cy + speedTextPaint.textSize * 0.25f, speedTextPaint)
 
-        unitTextPaint.textSize = (radius * 0.18f).coerceIn(14f, 24f)
+        unitTextPaint.textSize = (radius * 0.18f).coerceIn(14f, 26f)
         canvas.drawText("KM/H", cx, cy + speedTextPaint.textSize * 0.25f + unitTextPaint.textSize * 1.35f, unitTextPaint)
     }
 }

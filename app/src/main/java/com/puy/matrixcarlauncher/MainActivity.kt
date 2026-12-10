@@ -15,11 +15,14 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -54,6 +57,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var lastWeatherFetchMs = 0L
     private var lastLat: Double? = null
     private var lastLon: Double? = null
+    private var maxSpeedKmh = 0f
     private var editingDockSlot: Int? = null
     private var suppressSettingsListeners = false
 
@@ -67,9 +71,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private val clockRunnable = object : Runnable {
         override fun run() {
             updateClockViews()
-            renderMediaState()
+            renderMediaState(MediaBackend.readState(this@MainActivity))
+            syncVolumeSlider()
             clockHandler.postDelayed(this, 1000L)
         }
+    }
+
+    private val mediaCallback: (NowPlayingState) -> Unit = { state ->
+        runOnUiThread { renderMediaState(state) }
     }
 
     private val requestLocationPermission = registerForActivityResult(
@@ -103,6 +112,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         applyCurrentTheme()
         refreshDockSlots()
         loadCachedWeather()
+        syncVolumeSlider()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -111,7 +121,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                         binding.overlaySettings.visibility = View.GONE
                     binding.overlayAllApps.visibility == View.VISIBLE ->
                         closeAllAppsDrawer()
-                    else -> Unit // Home launcher absorbs Back on the root dashboard
+                    else -> Unit
                 }
             }
         })
@@ -131,8 +141,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         super.onResume()
         hideSystemBarsForCarHud()
         binding.matrixBg.start()
+        binding.audioSpectrum.start()
         clockHandler.post(clockRunnable)
-        renderMediaState()
+        MediaBackend.addUiCallback(this, mediaCallback)
 
         if (hasLocationPermission()) {
             startLocationUpdates()
@@ -147,7 +158,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onPause() {
         binding.matrixBg.stop()
+        binding.audioSpectrum.stop()
         clockHandler.removeCallbacks(clockRunnable)
+        MediaBackend.removeUiCallback(mediaCallback)
         stopLocationUpdates()
         sensorManager?.unregisterListener(this)
         super.onPause()
@@ -200,6 +213,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             applyCurrentTheme()
         }
 
+        binding.editCockpitTitle.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (suppressSettingsListeners) return
+                prefs.cockpitTitle = s?.toString().orEmpty()
+                binding.tvCockpitTitle.text = prefs.cockpitTitle
+            }
+        })
+
         binding.switchMatrixRain.setOnCheckedChangeListener { _, checked ->
             if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.matrixEnabled = checked
@@ -225,6 +248,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 )
             )
         }
+
+        if (MediaBackend.SUPPORTS_METADATA) {
+            binding.btnGrantMedia.visibility = View.VISIBLE
+            binding.btnGrantMedia.setOnClickListener {
+                MediaBackend.openAccessSettings(this)
+            }
+        } else {
+            binding.btnGrantMedia.visibility = View.GONE
+        }
+
         binding.btnOpenAndroidSettings.setOnClickListener {
             openAndroidSettings()
         }
@@ -245,6 +278,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
         }
 
+        binding.boxMaxSpeed.setOnClickListener {
+            maxSpeedKmh = 0f
+            binding.tvMaxSpeed.text = "0 km/h"
+            Toast.makeText(this, "รีเซ็ตความเร็วสูงสุดแล้ว", Toast.LENGTH_SHORT).show()
+        }
+
         binding.btnSwitchHome.setOnClickListener { openDefaultHomeChooser() }
 
         binding.cardWeather.setOnClickListener {
@@ -253,7 +292,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             if (lat != null && lon != null) {
                 binding.tvWeatherCondition.text = getString(R.string.weather_loading)
                 weatherFetcher.fetch(lat, lon) { snap ->
-                    prefs.saveWeatherCache(snap.tempC, snap.conditionText, snap.humidity, snap.placeName)
+                    prefs.saveWeatherCache(snap)
                     renderWeather(snap)
                 }
             } else {
@@ -261,17 +300,38 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
         }
 
+        binding.btnMediaPermHint.setOnClickListener {
+            MediaBackend.openAccessSettings(this)
+        }
         binding.btnMediaPrev.setOnClickListener {
-            CarMediaHelper.skipPrevious(this)
-            clockHandler.postDelayed({ renderMediaState() }, 250L)
+            MediaBackend.skipPrevious(this)
+            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
         }
         binding.btnMediaPlayPause.setOnClickListener {
-            CarMediaHelper.togglePlayPause(this)
-            clockHandler.postDelayed({ renderMediaState() }, 250L)
+            MediaBackend.togglePlayPause(this)
+            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
         }
         binding.btnMediaNext.setOnClickListener {
-            CarMediaHelper.skipNext(this)
-            clockHandler.postDelayed({ renderMediaState() }, 250L)
+            MediaBackend.skipNext(this)
+            clockHandler.postDelayed({ renderMediaState(MediaBackend.readState(this)) }, 250L)
+        }
+
+        binding.btnVolDown.setOnClickListener {
+            MediaCommon.adjustMusicVolume(this, AudioManager.ADJUST_LOWER)
+            syncVolumeSlider()
+        }
+        binding.btnVolUp.setOnClickListener {
+            MediaCommon.adjustMusicVolume(this, AudioManager.ADJUST_RAISE)
+            syncVolumeSlider()
+        }
+        binding.sliderVolume.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                MediaCommon.setMusicVolumePercent(this, value.toInt())
+            }
+        }
+        binding.btnOpenYtMusic.setOnClickListener {
+            val pkg = prefs.getDockPackage(1, "com.google.android.apps.youtube.music")
+            launchPackage(pkg, "YT Music")
         }
 
         val dockViews = listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2)
@@ -296,6 +356,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
+    private fun syncVolumeSlider() {
+        val vol = ((MediaCommon.getMusicVolumePercent(this) / 5) * 5).coerceIn(0, 100)
+        if (binding.sliderVolume.value.toInt() != vol) {
+            binding.sliderVolume.value = vol.toFloat()
+        }
+    }
+
     private fun syncSettingsUi() {
         suppressSettingsListeners = true
         try {
@@ -307,6 +374,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     break
                 }
             }
+            binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
@@ -318,12 +386,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun applyCurrentTheme() {
         currentTheme = prefs.theme
+        binding.tvCockpitTitle.text = prefs.cockpitTitle
         binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
         binding.cardSpeed.setTheme(currentTheme)
         binding.cardClock.setTheme(currentTheme)
         binding.cardWeather.setTheme(currentTheme)
         binding.cardMedia.setTheme(currentTheme)
         binding.speedGauge.setTheme(currentTheme)
+        binding.compassBar.setTheme(currentTheme)
+        binding.audioSpectrum.setTheme(currentTheme)
 
         binding.gpsStatusDot.setBackgroundColor(currentTheme.primaryColor)
         binding.tvCompassBadge.setTextColor(currentTheme.primaryColor)
@@ -373,8 +444,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         } else {
             "แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)"
         }
-        val apps = loadInstalledLaunchableApps()
-        appsAdapter.submitList(apps)
+        appsAdapter.submitList(loadInstalledLaunchableApps())
         binding.overlayAllApps.visibility = View.VISIBLE
     }
 
@@ -426,8 +496,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun openDefaultHomeChooser() {
         try {
-            val intent = Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
             val selector = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -457,12 +526,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMainDate.text = "$dayName $dayNum $monthName $buddhistYear"
     }
 
-    private fun renderMediaState() {
-        val active = CarMediaHelper.isMusicActive(this)
-        binding.tvMediaSource.text = if (active) "PLAYING" else "MEDIA"
-        binding.tvMediaTitle.text = if (active) "กำลังเล่นเสียง / เพลงอยู่" else "พร้อมควบคุมเพลง"
-        binding.tvMediaArtist.text = "กด ⏮ ⏯ ⏭ เพื่อคุม YouTube Music / Spotify"
-        binding.btnMediaPlayPause.text = if (active) "⏸" else "▶"
+    private fun renderMediaState(state: NowPlayingState) {
+        binding.audioSpectrum.setPlaying(state.isPlaying)
+        binding.tvMediaSource.text = state.sourceApp.ifEmpty { "MEDIA" }.uppercase(Locale.US)
+        binding.tvMediaTitle.text = state.title
+        binding.tvMediaArtist.text = state.artist
+        binding.btnMediaPlayPause.text = if (state.isPlaying) "⏸" else "▶"
+
+        if (state.supportsMetadata && !state.hasAccess) {
+            binding.btnMediaPermHint.visibility = View.VISIBLE
+        } else {
+            binding.btnMediaPermHint.visibility = View.GONE
+        }
     }
 
     private fun loadCachedWeather() {
@@ -470,8 +545,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun renderWeather(snap: LauncherPrefs.WeatherSnapshot) {
+        binding.tvWeatherEmoji.text = snap.iconEmoji
         binding.tvWeatherPlace.text = snap.placeName
-        binding.tvWeatherCondition.text = "${snap.conditionText} • ความชื้น ${snap.humidity}%"
+        binding.tvWeatherCondition.text = snap.conditionText
+        binding.tvWeatherDetails.text = "ชื้น ${snap.humidity}% • ลม ${snap.windKmh} km/h • รู้สึก ${snap.feelsLikeC}°"
         binding.tvWeatherTemp.text = "${snap.tempC}°C"
     }
 
@@ -510,10 +587,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                         for (i in 0 until status.satelliteCount) {
                             if (status.usedInFix(i)) used++
                         }
-                        if (used > 0) {
-                            binding.tvGpsStatus.text = getString(R.string.gps_locked, used)
+                        binding.tvGpsStatus.text = if (used > 0) {
+                            getString(R.string.gps_locked, used)
                         } else {
-                            binding.tvGpsStatus.text = getString(R.string.gps_searching)
+                            getString(R.string.gps_searching)
                         }
                     }
                 }
@@ -545,6 +622,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val cleanSpeed = if (speedKmh < 1.5f) 0f else speedKmh
         binding.speedGauge.setSpeedKmh(cleanSpeed)
 
+        if (cleanSpeed > maxSpeedKmh) {
+            maxSpeedKmh = cleanSpeed
+            binding.tvMaxSpeed.text = "${maxSpeedKmh.roundToInt()} km/h"
+        }
+
+        if (location.hasAltitude()) {
+            binding.tvAltitude.text = "${location.altitude.roundToInt()} m"
+        }
+
         if (location.hasBearing() && cleanSpeed >= 2.5f) {
             lastGpsBearingUpdateMs = System.currentTimeMillis()
             updateCompass(location.bearing)
@@ -554,7 +640,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         if (now - lastWeatherFetchMs > 15 * 60 * 1000L) {
             lastWeatherFetchMs = now
             weatherFetcher.fetch(location.latitude, location.longitude) { snap ->
-                prefs.saveWeatherCache(snap.tempC, snap.conditionText, snap.humidity, snap.placeName)
+                prefs.saveWeatherCache(snap)
                 renderWeather(snap)
             }
         }
@@ -565,7 +651,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type != Sensor.TYPE_ROTATION_VECTOR) return
-        // Prefer GPS bearing when actively driving; use magnetometer only when stationary
         if (System.currentTimeMillis() - lastGpsBearingUpdateMs < 5000L) return
 
         val rotMatrix = FloatArray(9)
@@ -581,6 +666,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun updateCompass(degreesRaw: Float) {
         val deg = ((degreesRaw % 360f) + 360f) % 360f
+        binding.compassBar.setHeading(deg)
+
         val idx = (((deg + 22.5f) % 360f) / 45f).toInt().coerceIn(0, 7)
         val shortDirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
         val thaiDirs = arrayOf(

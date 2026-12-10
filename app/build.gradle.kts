@@ -11,8 +11,21 @@ android {
         applicationId = "com.puy.matrixcarlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    flavorDimensions += "mediaMode"
+    productFlavors {
+        create("safe") {
+            dimension = "mediaMode"
+            resValue("string", "app_name", "Matrix Car HUD")
+        }
+        create("fullMedia") {
+            dimension = "mediaMode"
+            applicationIdSuffix = ".fullmedia"
+            resValue("string", "app_name", "Matrix Car HUD+")
+        }
     }
 
     buildTypes {

@@ -20,6 +20,13 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getFloat(KEY_RAIN_SPEED, 1.0f).coerceIn(0.4f, 2.0f)
         set(value) = prefs.edit().putFloat(KEY_RAIN_SPEED, value).apply()
 
+    var cockpitTitle: String
+        get() = prefs.getString(KEY_COCKPIT_TITLE, DEFAULT_COCKPIT_TITLE)
+            ?.trim()
+            ?.ifEmpty { DEFAULT_COCKPIT_TITLE }
+            ?: DEFAULT_COCKPIT_TITLE
+        set(value) = prefs.edit().putString(KEY_COCKPIT_TITLE, value.trim()).apply()
+
     fun getDockPackage(slotIndex: Int, defaultPkg: String): String {
         return prefs.getString("dock_pkg_$slotIndex", defaultPkg) ?: defaultPkg
     }
@@ -28,13 +35,16 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putString("dock_pkg_$slotIndex", pkg).apply()
     }
 
-    fun saveWeatherCache(tempC: Int, conditionText: String, humidity: Int, placeName: String) {
+    fun saveWeatherCache(snap: WeatherSnapshot) {
         prefs.edit()
-            .putInt(KEY_WEATHER_TEMP, tempC)
-            .putString(KEY_WEATHER_COND, conditionText)
-            .putInt(KEY_WEATHER_HUMID, humidity)
-            .putString(KEY_WEATHER_PLACE, placeName)
-            .putLong(KEY_WEATHER_TS, System.currentTimeMillis())
+            .putInt(KEY_WEATHER_TEMP, snap.tempC)
+            .putInt(KEY_WEATHER_FEELS, snap.feelsLikeC)
+            .putInt(KEY_WEATHER_WIND, snap.windKmh)
+            .putString(KEY_WEATHER_ICON, snap.iconEmoji)
+            .putString(KEY_WEATHER_COND, snap.conditionText)
+            .putInt(KEY_WEATHER_HUMID, snap.humidity)
+            .putString(KEY_WEATHER_PLACE, snap.placeName)
+            .putLong(KEY_WEATHER_TS, snap.updatedAtMs)
             .apply()
     }
 
@@ -42,6 +52,9 @@ class LauncherPrefs(context: Context) {
         if (!prefs.contains(KEY_WEATHER_TEMP)) return null
         return WeatherSnapshot(
             tempC = prefs.getInt(KEY_WEATHER_TEMP, 28),
+            feelsLikeC = prefs.getInt(KEY_WEATHER_FEELS, 30),
+            windKmh = prefs.getInt(KEY_WEATHER_WIND, 8),
+            iconEmoji = prefs.getString(KEY_WEATHER_ICON, "⛅") ?: "⛅",
             conditionText = prefs.getString(KEY_WEATHER_COND, "ท้องฟ้าโปร่ง") ?: "ท้องฟ้าโปร่ง",
             humidity = prefs.getInt(KEY_WEATHER_HUMID, 60),
             placeName = prefs.getString(KEY_WEATHER_PLACE, "ตำแหน่งปัจจุบัน") ?: "ตำแหน่งปัจจุบัน",
@@ -51,6 +64,9 @@ class LauncherPrefs(context: Context) {
 
     data class WeatherSnapshot(
         val tempC: Int,
+        val feelsLikeC: Int,
+        val windKmh: Int,
+        val iconEmoji: String,
         val conditionText: String,
         val humidity: Int,
         val placeName: String,
@@ -62,7 +78,12 @@ class LauncherPrefs(context: Context) {
         private const val KEY_THEME = "hud_theme"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
         private const val KEY_RAIN_SPEED = "rain_speed"
+        private const val KEY_COCKPIT_TITLE = "cockpit_title"
+        private const val DEFAULT_COCKPIT_TITLE = "PUY'S COCKPIT • MATRIX OS"
         private const val KEY_WEATHER_TEMP = "weather_temp"
+        private const val KEY_WEATHER_FEELS = "weather_feels"
+        private const val KEY_WEATHER_WIND = "weather_wind"
+        private const val KEY_WEATHER_ICON = "weather_icon"
         private const val KEY_WEATHER_COND = "weather_cond"
         private const val KEY_WEATHER_HUMID = "weather_humid"
         private const val KEY_WEATHER_PLACE = "weather_place"

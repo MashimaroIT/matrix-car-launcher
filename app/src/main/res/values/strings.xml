@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Matrix Car HUD</string>
     <string name="media_listener_label">Matrix Car Media Controller</string>
     <string name="gps_searching">GPS: กำลังค้นหาสัญญาณ...</string>
     <string name="gps_need_perm">แตะเพื่อเปิดสิทธิ์ GPS ความเร็ว</string>

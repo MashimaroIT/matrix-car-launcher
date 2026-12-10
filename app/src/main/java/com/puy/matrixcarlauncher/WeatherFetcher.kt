@@ -27,7 +27,7 @@ class WeatherFetcher(private val context: Context) {
             try {
                 val apiUrl = String.format(
                     Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto",
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto",
                     lat,
                     lon
                 )
@@ -45,13 +45,18 @@ class WeatherFetcher(private val context: Context) {
                 val json = JSONObject(responseText)
                 val current = json.getJSONObject("current")
                 val temp = current.getDouble("temperature_2m").roundToInt()
+                val feels = current.optDouble("apparent_temperature", temp.toDouble()).roundToInt()
                 val humidity = current.getDouble("relative_humidity_2m").roundToInt()
+                val wind = current.optDouble("wind_speed_10m", 0.0).roundToInt()
                 val code = current.getInt("weather_code")
-                val condText = mapWmoToThai(code)
+                val (emoji, condText) = mapWmoToThai(code)
                 val place = resolvePlaceName(lat, lon)
 
                 val snap = LauncherPrefs.WeatherSnapshot(
                     tempC = temp,
+                    feelsLikeC = feels,
+                    windKmh = wind,
+                    iconEmoji = emoji,
                     conditionText = condText,
                     humidity = humidity,
                     placeName = place,
@@ -79,17 +84,17 @@ class WeatherFetcher(private val context: Context) {
         }
     }
 
-    private fun mapWmoToThai(code: Int): String {
+    private fun mapWmoToThai(code: Int): Pair<String, String> {
         return when (code) {
-            0 -> "☀ ท้องฟ้าแจ่มใส"
-            1, 2 -> "🌤 มีเมฆบางส่วน"
-            3 -> "☁ มีเมฆมาก"
-            45, 48 -> "🌫 มีหมอก"
-            51, 53, 55, 56, 57 -> "🌦 ฝนปรอยๆ"
-            61, 63, 65, 66, 67 -> "🌧 ฝนตก"
-            80, 81, 82 -> "🌧 ฝนตกหนัก"
-            95, 96, 99 -> "⛈ พายุฝนฟ้าคะนอง"
-            else -> "⛅ อากาศปกติ"
+            0 -> "☀️" to "ท้องฟ้าแจ่มใส"
+            1, 2 -> "⛅" to "มีเมฆบางส่วน"
+            3 -> "☁️" to "มีเมฆมาก"
+            45, 48 -> "🌫️" to "มีหมอก"
+            51, 53, 55, 56, 57 -> "🌦️" to "ฝนปรอยๆ"
+            61, 63, 65, 66, 67 -> "🌧️" to "ฝนตก"
+            80, 81, 82 -> "🌧️" to "ฝนตกหนัก"
+            95, 96, 99 -> "⛈️" to "พายุฝนฟ้าคะนอง"
+            else -> "🌤️" to "อากาศปกติ"
         }
     }
 }
