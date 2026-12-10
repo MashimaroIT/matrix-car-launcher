@@ -43,6 +43,10 @@ class LauncherPrefs(context: Context) {
             ?: DEFAULT_COCKPIT_TITLE
         set(value) = prefs.edit().putString(KEY_COCKPIT_TITLE, value.trim()).apply()
 
+    var lastBearingDeg: Float
+        get() = prefs.getFloat(KEY_LAST_BEARING, -1f)
+        set(value) = prefs.edit().putFloat(KEY_LAST_BEARING, value).apply()
+
     fun getDockPackage(slotIndex: Int, defaultPkg: String): String {
         return prefs.getString("dock_pkg_$slotIndex", defaultPkg) ?: defaultPkg
     }
@@ -97,6 +101,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_RAIN_SPEED = "rain_speed"
         private const val KEY_COCKPIT_TITLE = "cockpit_title"
         private const val DEFAULT_COCKPIT_TITLE = "PUY'S COCKPIT • MATRIX OS"
+        private const val KEY_LAST_BEARING = "last_bearing_deg"
         private const val KEY_WEATHER_TEMP = "weather_temp"
         private const val KEY_WEATHER_FEELS = "weather_feels"
         private const val KEY_WEATHER_WIND = "weather_wind"

@@ -322,13 +322,13 @@
 
                             <TextView
                                 android:id="@+id/tvWeatherEmoji"
-                                android:layout_width="46dp"
-                                android:layout_height="46dp"
-                                android:layout_marginEnd="10dp"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
+                                android:layout_marginEnd="8dp"
                                 android:background="#18FFFFFF"
                                 android:gravity="center"
                                 android:text="⛅"
-                                android:textSize="28sp" />
+                                android:textSize="24sp" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -345,7 +345,7 @@
                                     android:maxLines="1"
                                     android:text="ตำแหน่งปัจจุบัน"
                                     android:textColor="@color/hud_text_primary"
-                                    android:textSize="15sp" />
+                                    android:textSize="14sp" />
 
                                 <TextView
                                     android:id="@+id/tvWeatherCondition"
@@ -356,18 +356,18 @@
                                     android:maxLines="1"
                                     android:text="@string/weather_offline"
                                     android:textColor="@color/hud_text_secondary"
-                                    android:textSize="13sp" />
+                                    android:textSize="12sp" />
                             </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvWeatherTemp"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="6dp"
                                 android:fontFamily="@font/orbitron_bold"
                                 android:text="--°C"
                                 android:textColor="@color/hud_text_primary"
-                                android:textSize="32sp" />
+                                android:textSize="28sp" />
                         </LinearLayout>
 
                         <TextView
@@ -485,12 +485,16 @@
                             android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
                             android:layout_weight="1"
+                            android:ellipsize="end"
                             android:fontFamily="@font/chakra_petch_bold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
                             android:text="YT Music"
                             android:textSize="12sp"
                             app:icon="@drawable/ic_music_note"
+                            app:iconPadding="4dp"
                             app:iconSize="16dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -499,12 +503,16 @@
                             android:layout_width="0dp"
                             android:layout_height="40dp"
                             android:layout_weight="1"
+                            android:ellipsize="end"
                             android:fontFamily="@font/chakra_petch_bold"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="เลือกเครื่องเล่น"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="แอปเพลง"
                             android:textSize="12sp"
                             app:icon="@drawable/ic_apps"
+                            app:iconPadding="4dp"
                             app:iconSize="15dp" />
                     </LinearLayout>
 

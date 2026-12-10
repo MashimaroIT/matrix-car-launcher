@@ -75,10 +75,14 @@ class WeatherFetcher(private val context: Context) {
             val geocoder = Geocoder(context, Locale("th", "TH"))
             val list = geocoder.getFromLocation(lat, lon, 1)
             val addr = list?.firstOrNull()
-            addr?.subAdminArea
+            val raw = addr?.subAdminArea
                 ?: addr?.adminArea
                 ?: addr?.locality
                 ?: "ตำแหน่งปัจจุบัน"
+            raw.replace("อำเภอ", "อ.")
+                .replace("จังหวัด", "จ.")
+                .replace("  ", " ")
+                .trim()
         } catch (_: Exception) {
             "ตำแหน่งปัจจุบัน"
         }

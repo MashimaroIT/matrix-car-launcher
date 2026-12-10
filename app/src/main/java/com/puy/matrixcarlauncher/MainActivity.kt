@@ -160,6 +160,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         applyCurrentTheme()
         refreshDockSlots()
         loadCachedWeather()
+        restoreLastCompass()
         registerScreenReceiver()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -651,8 +652,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 val appInfo = pm.getApplicationInfo(altPkg, 0)
                 binding.btnQuickAltPlayer.text = pm.getApplicationLabel(appInfo).toString()
             } catch (_: Exception) {
-                binding.btnQuickAltPlayer.text = "เลือกเครื่องเล่น"
+                binding.btnQuickAltPlayer.text = "แอปเพลง"
             }
+        } else {
+            binding.btnQuickAltPlayer.text = "แอปเพลง"
         }
     }
 
@@ -821,8 +824,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun renderWeather(snap: LauncherPrefs.WeatherSnapshot) {
+        val compactPlace = snap.placeName
+            .replace("อำเภอ", "อ.")
+            .replace("จังหวัด", "จ.")
+            .replace("  ", " ")
+            .trim()
         binding.tvWeatherEmoji.text = snap.iconEmoji
-        binding.tvWeatherPlace.text = snap.placeName
+        binding.tvWeatherPlace.text = compactPlace
         binding.tvWeatherCondition.text = snap.conditionText
         binding.tvWeatherDetails.text = "ชื้น ${snap.humidity}% • ลม ${snap.windKmh} km/h • รู้สึก ${snap.feelsLikeC}°"
         binding.tvWeatherTemp.text = "${snap.tempC}°C"
@@ -966,8 +974,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-    private fun updateCompass(degreesRaw: Float) {
+    private fun restoreLastCompass() {
+        val saved = prefs.lastBearingDeg
+        if (saved >= 0f) {
+            updateCompass(saved, persist = false)
+        }
+    }
+
+    private fun updateCompass(degreesRaw: Float, persist: Boolean = true) {
         val deg = ((degreesRaw % 360f) + 360f) % 360f
+        if (persist) {
+            prefs.lastBearingDeg = deg
+        }
         binding.compassBar.setHeading(deg)
 
         val idx = (((deg + 22.5f) % 360f) / 45f).toInt().coerceIn(0, 7)
