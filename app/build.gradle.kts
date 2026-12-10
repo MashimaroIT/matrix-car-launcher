@@ -11,8 +11,30 @@ android {
         applicationId = "com.puy.matrixcarlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.0.1"
+        versionCode = 8
+        versionName = "2.0.2"
+    }
+
+    val signingKeystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+    val signingStorePass = System.getenv("SIGNING_STORE_PASSWORD")
+    val signingAlias = System.getenv("SIGNING_KEY_ALIAS")
+    val signingKeyPass = System.getenv("SIGNING_KEY_PASSWORD")
+    val hasCustomSigning = !signingKeystorePath.isNullOrBlank() &&
+        file(signingKeystorePath).exists() &&
+        !signingStorePass.isNullOrBlank() &&
+        !signingAlias.isNullOrBlank() &&
+        !signingKeyPass.isNullOrBlank()
+
+    signingConfigs {
+        if (hasCustomSigning) {
+            create("persistent") {
+                storeFile = file(signingKeystorePath!!)
+                storePassword = signingStorePass
+                keyAlias = signingAlias
+                keyPassword = signingKeyPass
+                storeType = "PKCS12"
+            }
+        }
     }
 
     flavorDimensions += "mediaMode"
@@ -29,7 +51,15 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
+        }
         release {
+            if (hasCustomSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
