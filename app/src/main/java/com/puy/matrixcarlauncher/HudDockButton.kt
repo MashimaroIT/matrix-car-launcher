@@ -11,7 +11,8 @@ import android.util.AttributeSet
 import android.widget.LinearLayout
 
 /**
- * Rounded solid dark dock button that supports synchronized Ambient Light RGB border flow.
+ * Rounded solid dark dock button with synchronized Ambient Light RGB border support.
+ * Driven externally by MainActivity's single shared animation ticker for low head-unit load.
  */
 class HudDockButton @JvmOverloads constructor(
     context: Context,
@@ -20,8 +21,7 @@ class HudDockButton @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     private var theme = CarHudTheme.MATRIX_GREEN
-    private var ambientFlowEnabled = true
-    private var isRunning = false
+    private var ambientFlowEnabled = false
     private var flowAngle = 0f
     private var phaseOffsetDeg = 0f
 
@@ -40,13 +40,6 @@ class HudDockButton @JvmOverloads constructor(
     private var lastW = 0f
     private var lastH = 0f
 
-    private val frameRunnable = Runnable {
-        if (isRunning && shouldAnimate()) {
-            flowAngle = (flowAngle + 2.5f) % 360f
-            invalidate()
-        }
-    }
-
     init {
         setWillNotDraw(false)
     }
@@ -55,24 +48,15 @@ class HudDockButton @JvmOverloads constructor(
         theme = newTheme
         ambientFlowEnabled = ambientFlow
         phaseOffsetDeg = phaseOffset
-        if (!shouldAnimate()) {
-            removeCallbacks(frameRunnable)
+        invalidate()
+    }
+
+    fun setAmbientAngle(angleDeg: Float) {
+        flowAngle = angleDeg
+        if (theme.isRainbow && ambientFlowEnabled) {
+            invalidate()
         }
-        invalidate()
     }
-
-    fun startAmbient() {
-        if (isRunning) return
-        isRunning = true
-        invalidate()
-    }
-
-    fun stopAmbient() {
-        isRunning = false
-        removeCallbacks(frameRunnable)
-    }
-
-    private fun shouldAnimate(): Boolean = theme.isRainbow && ambientFlowEnabled
 
     private fun ensureShader(w: Float, h: Float) {
         if (rainbowSweepShader == null || w != lastW || h != lastH) {
@@ -119,14 +103,5 @@ class HudDockButton @JvmOverloads constructor(
         }
 
         super.onDraw(canvas)
-
-        if (isRunning && shouldAnimate()) {
-            postDelayed(frameRunnable, 55L)
-        }
-    }
-
-    override fun onDetachedFromWindow() {
-        stopAmbient()
-        super.onDetachedFromWindow()
     }
 }

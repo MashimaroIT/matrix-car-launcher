@@ -1,16 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="media_listener_label">Matrix Car Media Controller</string>
-    <string name="gps_searching">GPS: กำลังค้นหาสัญญาณ...</string>
-    <string name="gps_need_perm">แตะเพื่อเปิดสิทธิ์ GPS ความเร็ว</string>
-    <string name="gps_locked">GPS พร้อม (%d ดวง)</string>
-    <string name="weather_loading">กำลังอัปเดตสภาพอากาศ...</string>
-    <string name="weather_offline">รอสัญญาณ GPS / เน็ต</string>
-    <string name="media_idle">ยังไม่มีเพลงที่เล่นอยู่</string>
-    <string name="media_hint_perm">แตะเพื่ออนุญาตคุมเพลงจาก YT Music / Spotify</string>
+
+    <!-- Top Status Bar -->
+    <string name="gps_searching">GPS: Searching signal…</string>
+    <string name="gps_need_perm">Tap to enable GPS speed permission</string>
+    <string name="gps_locked">GPS Ready (%d sats)</string>
+    <string name="net_wifi">Wi-Fi</string>
+    <string name="net_cellular">4G/5G</string>
+    <string name="net_lan">LAN</string>
+    <string name="net_online">ONLINE</string>
+    <string name="net_offline">OFFLINE</string>
+    <string name="bt_on">BT ON</string>
+    <string name="bt_off">BT OFF</string>
+
+    <!-- Left Card: GPS Telemetry + Trip -->
+    <string name="telemetry_header">GPS TELEMETRY</string>
+    <string name="max_speed_label">MAX SPEED</string>
+    <string name="direction_label">DIRECTION</string>
+    <string name="altitude_label">ALTITUDE</string>
+    <string name="compass_standing">Standing by</string>
+    <string name="speed_unit_kmh">km/h</string>
+    <string name="speed_unit_kmh_upper">KM/H</string>
+    <string name="altitude_placeholder">-- m</string>
+    <string name="altitude_value">%d m</string>
+    <string name="max_speed_value">%1$d km/h</string>
+    <string name="max_speed_reset_toast">Max speed reset</string>
+
+    <string name="trip_label">TRIP</string>
+    <string name="trip_avg_label">AVG</string>
+    <string name="trip_time_label">TIME</string>
+    <string name="trip_dist_km">%.1f km</string>
+    <string name="trip_reset_title">Reset Trip Computer?</string>
+    <string name="trip_reset_message">Clear accumulated trip distance, average speed, and driving time?</string>
+    <string name="trip_reset_confirm">Reset</string>
+    <string name="trip_reset_done">Trip computer reset</string>
+
+    <string name="dir_n">North</string>
+    <string name="dir_ne">Northeast</string>
+    <string name="dir_e">East</string>
+    <string name="dir_se">Southeast</string>
+    <string name="dir_s">South</string>
+    <string name="dir_sw">Southwest</string>
+    <string name="dir_w">West</string>
+    <string name="dir_nw">Northwest</string>
+
+    <!-- Center Card: Clock & Weather -->
+    <string name="default_cockpit_title">MATRIX COCKPIT • HUD OS</string>
+    <string name="weather_loading">Updating weather…</string>
+    <string name="weather_offline">Waiting for GPS / network</string>
+    <string name="weather_place_fallback">Current Location</string>
+    <string name="weather_tap_refresh">Tap to update weather</string>
+    <string name="weather_wait_gps">Waiting for GPS signal to fetch weather</string>
+    <string name="weather_details_fmt">Humidity %1$d%% • Wind %2$d km/h • Feels %3$d°</string>
+    <string name="wmo_clear">Clear Sky</string>
+    <string name="wmo_partly_cloudy">Partly Cloudy</string>
+    <string name="wmo_overcast">Overcast</string>
+    <string name="wmo_fog">Foggy</string>
+    <string name="wmo_drizzle">Light Drizzle</string>
+    <string name="wmo_rain">Rain</string>
+    <string name="wmo_heavy_rain">Heavy Rain</string>
+    <string name="wmo_thunder">Thunderstorm</string>
+    <string name="wmo_normal">Fair Weather</string>
+
+    <!-- Right Card: Media -->
+    <string name="media_header">MEDIA &amp; AUDIO HUD</string>
+    <string name="media_source_playing">PLAYING</string>
+    <string name="media_source_audio">AUDIO</string>
+    <string name="media_source_idle">MEDIA</string>
+    <string name="media_playing_title">Playing Audio / Music</string>
+    <string name="media_ready_title">Ready for Media Control</string>
+    <string name="media_safe_hint">Use ⏮ ⏯ ⏭ or open YT Music below</string>
+    <string name="media_idle">No Track Playing</string>
+    <string name="media_need_perm_title">Notification Access Not Enabled</string>
+    <string name="media_need_perm_hint">Tap the button below to show song titles</string>
+    <string name="media_hint_perm">Tap to allow song title display (YT Music / Spotify)</string>
+    <string name="media_default_artist">YouTube Music / Spotify</string>
+    <string name="media_music_app_fallback">Music App</string>
+
+    <!-- Bottom Dock & Overlays -->
     <string name="dock_maps">Maps</string>
     <string name="dock_yt_music">YT Music</string>
     <string name="dock_youtube">YouTube</string>
-    <string name="dock_settings">ตั้งค่า</string>
-    <string name="dock_all_apps">แอปทั้งหมด</string>
+    <string name="dock_settings">Settings</string>
+    <string name="dock_all_apps">All Apps</string>
+    <string name="btn_close">Close ✕</string>
+    <string name="btn_done">Done ✕</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <string name="apps_title_all">All Installed Apps (Tap to Launch)</string>
+    <string name="apps_title_dock">Select App for Dock Shortcut #%d</string>
+    <string name="apps_title_alt_player">Select Radio / Car Music App</string>
+    <string name="dock_shortcut_saved">Shortcut set to %s</string>
+    <string name="app_not_found_hint">%s not found (long-press button to pick another app)</string>
+    <string name="dock_pick_btn_fmt">Btn %1$d: %2$s</string>
+
+    <!-- Settings Panel -->
+    <string name="settings_title">Matrix Car HUD Settings</string>
+    <string name="settings_cockpit_hint">Cockpit Header Title (e.g. Car Model / Driver Name)</string>
+    <string name="settings_section_theme">HUD Color Theme (Default: Matrix Green)</string>
+    <string name="settings_switch_auto_theme">Auto Day / Night Theme (06:00 – 18:00)</string>
+    <string name="settings_day_theme_label">Day Theme (06:00 – 17:59)</string>
+    <string name="settings_night_theme_label">Night Theme (18:00 – 05:59)</string>
+    <string name="settings_auto_theme_disabled_toast">Auto Day/Night turned off (manual theme selected)</string>
+
+    <string name="settings_section_eq_style">Equalizer Style</string>
+    <string name="settings_section_eq_color">Equalizer Color</string>
+
+    <string name="settings_section_visuals">Effects &amp; Driving Aids</string>
+    <string name="settings_switch_matrix_rain">Animated Matrix Rain Background</string>
+    <string name="settings_switch_ambient_flow">Ambient Light Border Flow (Rainbow RGB — Off = Smooth Static)</string>
+    <string name="settings_rain_speed_label">Matrix Rain Speed</string>
+    <string name="settings_switch_startup_sweep">Ignition Gauge Sweep on Startup / Wake</string>
+    <string name="settings_switch_hud_mirror">Windshield HUD Mirror Mode (Horizontal Flip)</string>
+
+    <string name="settings_section_speed_limit">Speed Limit Alert (km/h)</string>
+    <string name="speed_limit_off">Off</string>
+    <string name="speed_limit_custom">Custom</string>
+    <string name="speed_limit_custom_fmt">Custom (%d)</string>
+    <string name="speed_limit_dialog_title">Custom Speed Limit (km/h)</string>
+    <string name="speed_limit_dialog_hint">Enter speed between 20 – 220 km/h (0 = Off)</string>
+    <string name="speed_limit_invalid">Please enter a valid number (0 or 20–220)</string>
+
+    <string name="settings_section_dimmer">Night Screen Dimmer (In-App Overlay, Safe with Car ILL)</string>
+    <string name="dimmer_0">0% (Normal)</string>
+    <string name="dimmer_30">30%</string>
+    <string name="dimmer_55">55%</string>
+
+    <string name="settings_section_locale_units">Language, Time &amp; Temperature</string>
+    <string name="settings_lang_label">Language</string>
+    <string name="lang_th">ไทย (TH)</string>
+    <string name="lang_en">English (EN)</string>
+    <string name="time_24h">24h</string>
+    <string name="time_12h">12h (AM/PM)</string>
+    <string name="temp_c">°C</string>
+    <string name="temp_f">°F</string>
+
+    <string name="settings_section_dock">Customize Bottom Dock (or Long-Press Dock Buttons)</string>
+    <string name="settings_btn_gps_perm">GPS Permission</string>
+    <string name="settings_btn_media_perm">Song Title Access</string>
+    <string name="settings_btn_car_settings">Car Settings</string>
+    <string name="settings_btn_default_home">Switch / Set Home</string>
+    <string name="settings_choose_home_title">Select Home Launcher</string>
+    <string name="settings_cannot_open_android">Cannot open system settings</string>
+
+    <string name="settings_btn_crash_log">⚠ Recent Error Log Found (Tap to View)</string>
+    <string name="crash_log_title">Latest Error Log</string>
+    <string name="crash_log_empty">No error history</string>
+    <string name="crash_log_clear">Clear History</string>
+
+    <!-- Theme & EQ Labels -->
+    <string name="theme_matrix_green">Matrix Green</string>
+    <string name="theme_cyber_cyan">Cyber Cyan</string>
+    <string name="theme_gold_sport">Gold Sport</string>
+    <string name="theme_crimson_red">Crimson Red</string>
+    <string name="theme_rainbow_rgb">Rainbow RGB</string>
+
+    <string name="eq_style_bars">Classic Bars</string>
+    <string name="eq_style_led">Segmented LED</string>
+    <string name="eq_style_retro">Retro Peak</string>
+    <string name="eq_style_mirror">Mirror Wave</string>
+    <string name="eq_style_pulse">Pulse Scope</string>
+
+    <string name="eq_color_theme">Follow Theme</string>
+    <string name="eq_color_hifi">Hi-Fi Green-Yellow-Red</string>
+    <string name="eq_color_rainbow">Rainbow RGB</string>
 </resources>

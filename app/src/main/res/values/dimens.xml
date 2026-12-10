@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compact base dimens for short car screens (e.g. 1024x600 hdpi, 1280x720, 1920x720) -->
+    <dimen name="hud_root_padding">8dp</dimen>
+    <dimen name="hud_topbar_height">24dp</dimen>
+    <dimen name="hud_section_gap">6dp</dimen>
+    <dimen name="hud_card_gap">6dp</dimen>
+    <dimen name="hud_card_padding">9dp</dimen>
+    <dimen name="hud_card_clock_padding">10dp</dimen>
+    <dimen name="hud_compass_height">24dp</dimen>
+    <dimen name="hud_eq_height">56dp</dimen>
+    <dimen name="hud_media_quick_row_height">36dp</dimen>
+    <dimen name="hud_media_quick_btn_height">34dp</dimen>
+    <dimen name="hud_media_ctrl_row_height">42dp</dimen>
+    <dimen name="hud_media_ctrl_btn_height">40dp</dimen>
+    <dimen name="hud_media_play_btn_height">42dp</dimen>
+    <dimen name="hud_dock_height">48dp</dimen>
+    <dimen name="hud_dock_gap">6dp</dimen>
+    <dimen name="hud_dock_icon_size">22dp</dimen>
+
+    <dimen name="hud_text_topbar">11sp</dimen>
+    <dimen name="hud_text_card_header">10sp</dimen>
+    <dimen name="hud_text_telemetry_label">9sp</dimen>
+    <dimen name="hud_text_telemetry_value">11sp</dimen>
+    <dimen name="hud_text_trip">10sp</dimen>
+    <dimen name="hud_text_clock">46sp</dimen>
+    <dimen name="hud_text_seconds">16sp</dimen>
+    <dimen name="hud_text_date">13sp</dimen>
+    <dimen name="hud_text_weather_emoji">20sp</dimen>
+    <dimen name="hud_weather_icon_box">34dp</dimen>
+    <dimen name="hud_text_weather_place">12sp</dimen>
+    <dimen name="hud_text_weather_cond">11sp</dimen>
+    <dimen name="hud_text_weather_temp">22sp</dimen>
+    <dimen name="hud_text_weather_details">11sp</dimen>
+    <dimen name="hud_text_media_title">15sp</dimen>
+    <dimen name="hud_text_media_artist">11sp</dimen>
+    <dimen name="hud_text_dock">12sp</dimen>
+</resources>

@@ -9,9 +9,12 @@ import android.graphics.Path
 import android.graphics.SweepGradient
 import android.util.AttributeSet
 import android.widget.FrameLayout
+import androidx.core.graphics.ColorUtils
+import kotlin.math.abs
 
 /**
- * Sci-Fi chamfered glass container card with optional slow Ambient Light RGB border flow.
+ * Sci-Fi chamfered glass container card with synchronized Ambient Light RGB border
+ * and Speed Limit red pulse alert override. Driven externally to avoid per-view timers.
  */
 class HudCardView @JvmOverloads constructor(
     context: Context,
@@ -20,10 +23,12 @@ class HudCardView @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     private var theme = CarHudTheme.MATRIX_GREEN
-    private var ambientFlowEnabled = true
-    private var isRunning = false
+    private var ambientFlowEnabled = false
     private var flowAngle = 0f
     private var phaseOffsetDeg = 0f
+
+    private var alertActive = false
+    private var alertPulse = 0f
 
     private val path = Path()
 
@@ -33,7 +38,7 @@ class HudCardView @JvmOverloads constructor(
 
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.2f
+        strokeWidth = 2.4f
     }
 
     private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -47,13 +52,6 @@ class HudCardView @JvmOverloads constructor(
     private var lastW = 0f
     private var lastH = 0f
 
-    private val frameRunnable = Runnable {
-        if (isRunning && shouldAnimate()) {
-            flowAngle = (flowAngle + 2.5f) % 360f
-            invalidate()
-        }
-    }
-
     init {
         setWillNotDraw(false)
     }
@@ -62,24 +60,22 @@ class HudCardView @JvmOverloads constructor(
         theme = newTheme
         ambientFlowEnabled = ambientFlow
         phaseOffsetDeg = phaseOffset
-        if (!shouldAnimate()) {
-            removeCallbacks(frameRunnable)
+        invalidate()
+    }
+
+    fun setAmbientAngle(angleDeg: Float) {
+        flowAngle = angleDeg
+        if (theme.isRainbow && ambientFlowEnabled && !alertActive) {
+            invalidate()
         }
-        invalidate()
     }
 
-    fun startAmbient() {
-        if (isRunning) return
-        isRunning = true
-        invalidate()
+    fun setAlertState(active: Boolean, pulseFraction: Float) {
+        val changed = (alertActive != active) || (active && abs(alertPulse - pulseFraction) > 0.02f)
+        alertActive = active
+        alertPulse = pulseFraction.coerceIn(0f, 1f)
+        if (changed) invalidate()
     }
-
-    fun stopAmbient() {
-        isRunning = false
-        removeCallbacks(frameRunnable)
-    }
-
-    private fun shouldAnimate(): Boolean = theme.isRainbow && ambientFlowEnabled
 
     private fun ensureShader(w: Float, h: Float) {
         if (rainbowSweepShader == null || w != lastW || h != lastH) {
@@ -117,10 +113,30 @@ class HudCardView @JvmOverloads constructor(
         path.lineTo(inset, inset + cut)
         path.close()
 
-        fillPaint.color = theme.panelBgColor
+        fillPaint.color = if (alertActive) {
+            ColorUtils.blendARGB(theme.panelBgColor, Color.argb(208, 42, 6, 10), 0.35f + alertPulse * 0.35f)
+        } else {
+            theme.panelBgColor
+        }
         canvas.drawPath(path, fillPaint)
 
-        if (theme.isRainbow) {
+        if (alertActive) {
+            val alertColor = ColorUtils.blendARGB(
+                Color.rgb(220, 30, 48),
+                Color.rgb(255, 92, 110),
+                alertPulse
+            )
+            borderPaint.shader = null
+            borderPaint.color = alertColor
+            borderPaint.alpha = (170 + alertPulse * 85).toInt().coerceIn(0, 255)
+            borderPaint.strokeWidth = 3.2f
+            canvas.drawPath(path, borderPaint)
+            borderPaint.alpha = 255
+            borderPaint.strokeWidth = 2.4f
+
+            cornerPaint.shader = null
+            cornerPaint.color = alertColor
+        } else if (theme.isRainbow) {
             ensureShader(w, h)
             val angle = if (ambientFlowEnabled) (flowAngle + phaseOffsetDeg) else phaseOffsetDeg
             sweepMatrix.setRotate(angle, w * 0.5f, h * 0.5f)
@@ -134,6 +150,7 @@ class HudCardView @JvmOverloads constructor(
 
             cornerPaint.shader = rainbowSweepShader
         } else {
+            borderPaint.shader = null
             borderPaint.color = Color.argb(
                 85,
                 Color.red(theme.primaryColor),
@@ -156,14 +173,5 @@ class HudCardView @JvmOverloads constructor(
         cornerPaint.shader = null
 
         super.onDraw(canvas)
-
-        if (isRunning && shouldAnimate()) {
-            postDelayed(frameRunnable, 55L) // ~18 FPS gentle flow
-        }
-    }
-
-    override fun onDetachedFromWindow() {
-        stopAmbient()
-        super.onDetachedFromWindow()
     }
 }

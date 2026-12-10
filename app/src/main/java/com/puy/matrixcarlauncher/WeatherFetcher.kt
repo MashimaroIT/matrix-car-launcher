@@ -49,13 +49,15 @@ class WeatherFetcher(private val context: Context) {
                 val humidity = current.getDouble("relative_humidity_2m").roundToInt()
                 val wind = current.optDouble("wind_speed_10m", 0.0).roundToInt()
                 val code = current.getInt("weather_code")
-                val (emoji, condText) = mapWmoToThai(code)
+                val emoji = mapWmoToEmoji(code)
+                val condText = mapWmoToText(context, code)
                 val place = resolvePlaceName(lat, lon)
 
                 val snap = LauncherPrefs.WeatherSnapshot(
                     tempC = temp,
                     feelsLikeC = feels,
                     windKmh = wind,
+                    wmoCode = code,
                     iconEmoji = emoji,
                     conditionText = condText,
                     humidity = humidity,
@@ -71,34 +73,57 @@ class WeatherFetcher(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun resolvePlaceName(lat: Double, lon: Double): String {
+        val fallback = context.getString(R.string.weather_place_fallback)
         return try {
-            val geocoder = Geocoder(context, Locale("th", "TH"))
+            val locale = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                context.resources.configuration.locales[0]
+            } else {
+                @Suppress("DEPRECATION")
+                context.resources.configuration.locale
+            } ?: Locale.getDefault()
+            val geocoder = Geocoder(context, locale)
             val list = geocoder.getFromLocation(lat, lon, 1)
             val addr = list?.firstOrNull()
             val raw = addr?.subAdminArea
-                ?: addr?.adminArea
                 ?: addr?.locality
-                ?: "ตำแหน่งปัจจุบัน"
+                ?: addr?.adminArea
+                ?: fallback
             raw.replace("อำเภอ", "อ.")
                 .replace("จังหวัด", "จ.")
                 .replace("  ", " ")
                 .trim()
         } catch (_: Exception) {
-            "ตำแหน่งปัจจุบัน"
+            fallback
         }
     }
 
-    private fun mapWmoToThai(code: Int): Pair<String, String> {
-        return when (code) {
-            0 -> "☀️" to "ท้องฟ้าแจ่มใส"
-            1, 2 -> "⛅" to "มีเมฆบางส่วน"
-            3 -> "☁️" to "มีเมฆมาก"
-            45, 48 -> "🌫️" to "มีหมอก"
-            51, 53, 55, 56, 57 -> "🌦️" to "ฝนปรอยๆ"
-            61, 63, 65, 66, 67 -> "🌧️" to "ฝนตก"
-            80, 81, 82 -> "🌧️" to "ฝนตกหนัก"
-            95, 96, 99 -> "⛈️" to "พายุฝนฟ้าคะนอง"
-            else -> "🌤️" to "อากาศปกติ"
+    companion object {
+        fun mapWmoToEmoji(code: Int): String {
+            return when (code) {
+                0 -> "☀️"
+                1, 2 -> "⛅"
+                3 -> "☁️"
+                45, 48 -> "🌫️"
+                51, 53, 55, 56, 57 -> "🌦️"
+                61, 63, 65, 66, 67, 80, 81, 82 -> "🌧️"
+                95, 96, 99 -> "⛈️"
+                else -> "🌤️"
+            }
+        }
+
+        fun mapWmoToText(context: Context, code: Int): String {
+            val resId = when (code) {
+                0 -> R.string.wmo_clear
+                1, 2 -> R.string.wmo_partly_cloudy
+                3 -> R.string.wmo_overcast
+                45, 48 -> R.string.wmo_fog
+                51, 53, 55, 56, 57 -> R.string.wmo_drizzle
+                61, 63, 65, 66, 67 -> R.string.wmo_rain
+                80, 81, 82 -> R.string.wmo_heavy_rain
+                95, 96, 99 -> R.string.wmo_thunder
+                else -> R.string.wmo_normal
+            }
+            return context.getString(resId)
         }
     }
 }

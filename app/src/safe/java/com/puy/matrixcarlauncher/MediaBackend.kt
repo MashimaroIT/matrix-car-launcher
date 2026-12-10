@@ -22,9 +22,9 @@ object MediaBackend {
             supportsMetadata = false,
             hasAccess = true,
             isPlaying = playing,
-            title = if (playing) "กำลังเล่นเสียง / เพลงอยู่" else "พร้อมควบคุมสื่อ",
-            artist = "กดปุ่ม ⏮ ⏯ ⏭ หรือเปิด YT Music ด้านล่าง",
-            sourceApp = if (playing) "PLAYING" else "AUDIO"
+            title = context.getString(if (playing) R.string.media_playing_title else R.string.media_ready_title),
+            artist = context.getString(R.string.media_safe_hint),
+            sourceApp = context.getString(if (playing) R.string.media_source_playing else R.string.media_source_audio)
         )
     }
 

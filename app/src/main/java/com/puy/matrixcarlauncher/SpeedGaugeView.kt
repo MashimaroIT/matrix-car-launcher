@@ -1,5 +1,8 @@
 package com.puy.matrixcarlauncher
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,7 +13,9 @@ import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.LinearInterpolator
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -18,7 +23,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Sci-Fi EV-style circular arc GPS speedometer gauge with tick marks and animated needle/arc.
+ * Sci-Fi EV-style circular arc GPS speedometer gauge (km/h) with:
+ * - playStartupSweep(): smooth 1.3s ignition gauge sweep that never mutates target telemetry
+ * - Speed limit alert pulse mode
  */
 class SpeedGaugeView @JvmOverloads constructor(
     context: Context,
@@ -30,6 +37,13 @@ class SpeedGaugeView @JvmOverloads constructor(
     private var targetSpeedKmh = 0f
     private var displaySpeedKmh = 0f
     private val maxSpeedKmh = 160f
+
+    private var isSweeping = false
+    private var sweepFraction = 0f
+    private var sweepAnimator: ValueAnimator? = null
+
+    private var isOverSpeed = false
+    private var alertPulse = 0f
 
     private val orbitronTypeface: Typeface =
         ResourcesCompat.getFont(context, R.font.orbitron_bold) ?: Typeface.MONOSPACE
@@ -88,6 +102,65 @@ class SpeedGaugeView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setSpeedKmh(kmh: Float) {
+        targetSpeedKmh = kmh.coerceIn(0f, maxSpeedKmh)
+        if (!isSweeping) {
+            invalidate()
+        }
+    }
+
+    fun setOverSpeedAlert(overSpeed: Boolean, pulseFraction: Float) {
+        val changed = (isOverSpeed != overSpeed) || (overSpeed && abs(alertPulse - pulseFraction) > 0.02f)
+        isOverSpeed = overSpeed
+        alertPulse = pulseFraction.coerceIn(0f, 1f)
+        if (changed) invalidate()
+    }
+
+    /**
+     * Plays a smooth 1.3s ignition gauge sweep from 0 -> full scale -> current GPS speed.
+     * Safe against incoming GPS updates and never alters MAX SPEED or Trip Computer.
+     */
+    fun playStartupSweep() {
+        sweepAnimator?.cancel()
+        isSweeping = true
+        sweepFraction = 0f
+
+        sweepAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1300L
+            interpolator = LinearInterpolator()
+            addUpdateListener { anim ->
+                val t = anim.animatedValue as Float
+                val restFraction = (targetSpeedKmh / maxSpeedKmh).coerceIn(0f, 1f)
+                sweepFraction = if (t < 0.48f) {
+                    val u = (t / 0.48f).coerceIn(0f, 1f)
+                    1f - (1f - u) * (1f - u)
+                } else {
+                    val u = ((t - 0.48f) / 0.52f).coerceIn(0f, 1f)
+                    val smooth = u * u * (3f - 2f * u)
+                    1f + (restFraction - 1f) * smooth
+                }
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    isSweeping = false
+                    displaySpeedKmh = targetSpeedKmh
+                    invalidate()
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    isSweeping = false
+                    displaySpeedKmh = targetSpeedKmh
+                }
+            })
+            start()
+        }
+    }
+
+    fun cancelStartupSweep() {
+        sweepAnimator?.cancel()
+    }
+
     private fun ensureRainbowShader(cx: Float, cy: Float) {
         if (rainbowShader != null && width == lastShaderW && height == lastShaderH) return
         lastShaderW = width
@@ -106,30 +179,33 @@ class SpeedGaugeView @JvmOverloads constructor(
         rainbowShader = sg
     }
 
-    fun setSpeedKmh(kmh: Float) {
-        targetSpeedKmh = kmh.coerceIn(0f, maxSpeedKmh)
-        invalidate()
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // Smooth interpolation towards current GPS speed
-        val diff = targetSpeedKmh - displaySpeedKmh
-        if (abs(diff) > 0.25f) {
-            displaySpeedKmh += diff * 0.22f
-            postInvalidateOnAnimation()
+        val shownSpeed: Float
+        val fraction: Float
+        if (isSweeping) {
+            fraction = sweepFraction.coerceIn(0f, 1f)
+            shownSpeed = fraction * maxSpeedKmh
         } else {
-            displaySpeedKmh = targetSpeedKmh
+            val diff = targetSpeedKmh - displaySpeedKmh
+            if (abs(diff) > 0.25f) {
+                displaySpeedKmh += diff * 0.22f
+                postInvalidateOnAnimation()
+            } else {
+                displaySpeedKmh = targetSpeedKmh
+            }
+            shownSpeed = displaySpeedKmh
+            fraction = (displaySpeedKmh / maxSpeedKmh).coerceIn(0f, 1f)
         }
 
         val cx = w * 0.5f
         val cy = h * 0.56f
         val radius = min(w, h) * 0.45f
-        val stroke = (radius * 0.11f).coerceIn(10f, 24f)
+        val stroke = (radius * 0.11f).coerceIn(8f, 24f)
 
         trackPaint.strokeWidth = stroke
         arcPaint.strokeWidth = stroke
@@ -139,8 +215,14 @@ class SpeedGaugeView @JvmOverloads constructor(
 
         val startAngle = 145f
         val totalSweep = 250f
-        val fraction = (displaySpeedKmh / maxSpeedKmh).coerceIn(0f, 1f)
         val activeSweep = totalSweep * fraction
+
+        val alertActive = isOverSpeed && !isSweeping
+        val alertPrimary = ColorUtils.blendARGB(
+            Color.rgb(255, 38, 56),
+            Color.rgb(255, 115, 128),
+            alertPulse
+        )
 
         // Outer track
         canvas.drawArc(arcBounds, startAngle, totalSweep, false, trackPaint)
@@ -166,13 +248,15 @@ class SpeedGaugeView @JvmOverloads constructor(
             val lit = tickFrac <= fraction + 0.01f
             tickPaint.strokeWidth = if (isMajor) 3f else 1.5f
             tickPaint.color = if (lit) {
-                if (theme.isRainbow) {
-                    hsvScratch[0] = (140f + tickFrac * 260f) % 360f
-                    hsvScratch[1] = 0.9f
-                    hsvScratch[2] = 1.0f
-                    Color.HSVToColor(hsvScratch)
-                } else {
-                    theme.primaryColor
+                when {
+                    alertActive -> alertPrimary
+                    theme.isRainbow -> {
+                        hsvScratch[0] = (140f + tickFrac * 260f) % 360f
+                        hsvScratch[1] = 0.9f
+                        hsvScratch[2] = 1.0f
+                        Color.HSVToColor(hsvScratch)
+                    }
+                    else -> theme.primaryColor
                 }
             } else {
                 Color.argb(65, 255, 255, 255)
@@ -181,7 +265,7 @@ class SpeedGaugeView @JvmOverloads constructor(
 
             if (isMajor && i % 8 == 0) {
                 val labelSpeed = ((i / tickCount.toFloat()) * maxSpeedKmh).roundToInt()
-                scaleTextPaint.textSize = (radius * 0.14f).coerceIn(12f, 20f)
+                scaleTextPaint.textSize = (radius * 0.14f).coerceIn(10f, 20f)
                 val lr = innerR - majorLen - scaleTextPaint.textSize * 0.85f
                 val lx = cx + lr * cos(rad).toFloat()
                 val ly = cy + lr * sin(rad).toFloat() + scaleTextPaint.textSize * 0.35f
@@ -191,7 +275,15 @@ class SpeedGaugeView @JvmOverloads constructor(
 
         // Glow + Active Progress Arc
         if (activeSweep > 1f) {
-            if (theme.isRainbow) {
+            if (alertActive) {
+                glowPaint.shader = null
+                glowPaint.color = Color.argb((70 + alertPulse * 75).roundToInt(), 255, 32, 52)
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
+
+                arcPaint.shader = null
+                arcPaint.color = alertPrimary
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+            } else if (theme.isRainbow) {
                 ensureRainbowShader(cx, cy)
                 glowPaint.shader = rainbowShader
                 glowPaint.alpha = 85
@@ -203,6 +295,7 @@ class SpeedGaugeView @JvmOverloads constructor(
                 canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
                 arcPaint.shader = null
             } else {
+                glowPaint.shader = null
                 glowPaint.color = Color.argb(
                     65,
                     Color.red(theme.primaryColor),
@@ -211,18 +304,39 @@ class SpeedGaugeView @JvmOverloads constructor(
                 )
                 canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
 
+                arcPaint.shader = null
                 arcPaint.color = theme.primaryColor
                 canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
             }
         }
 
         // Center Speed Readout
-        speedTextPaint.textSize = (radius * 0.64f).coerceIn(42f, 112f)
-        speedTextPaint.color = theme.headColor
-        val speedStr = displaySpeedKmh.roundToInt().toString()
+        speedTextPaint.textSize = (radius * 0.64f).coerceIn(34f, 112f)
+        speedTextPaint.color = if (alertActive) {
+            ColorUtils.blendARGB(Color.rgb(255, 70, 86), Color.WHITE, alertPulse * 0.35f)
+        } else {
+            theme.headColor
+        }
+        val speedStr = shownSpeed.roundToInt().toString()
         canvas.drawText(speedStr, cx, cy + speedTextPaint.textSize * 0.25f, speedTextPaint)
 
-        unitTextPaint.textSize = (radius * 0.18f).coerceIn(14f, 26f)
-        canvas.drawText("KM/H", cx, cy + speedTextPaint.textSize * 0.25f + unitTextPaint.textSize * 1.35f, unitTextPaint)
+        unitTextPaint.textSize = (radius * 0.18f).coerceIn(11f, 26f)
+        unitTextPaint.color = if (alertActive) {
+            Color.rgb(255, 130, 140)
+        } else {
+            Color.argb(180, 210, 230, 218)
+        }
+        canvas.drawText(
+            context.getString(R.string.speed_unit_kmh_upper),
+            cx,
+            cy + speedTextPaint.textSize * 0.25f + unitTextPaint.textSize * 1.35f,
+            unitTextPaint
+        )
+    }
+
+    override fun onDetachedFromWindow() {
+        sweepAnimator?.cancel()
+        sweepAnimator = null
+        super.onDetachedFromWindow()
     }
 }

@@ -1,10 +1,11 @@
 package com.puy.matrixcarlauncher
 
 import android.graphics.Color
+import androidx.annotation.StringRes
 
 enum class CarHudTheme(
     val id: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val primaryColor: Int,
     val headColor: Int,
     val tailColor: Int,
@@ -14,7 +15,7 @@ enum class CarHudTheme(
 ) {
     MATRIX_GREEN(
         id = "matrix_green",
-        label = "Matrix Green",
+        labelRes = R.string.theme_matrix_green,
         primaryColor = Color.rgb(0, 255, 65),
         headColor = Color.rgb(225, 255, 232),
         tailColor = Color.rgb(0, 75, 22),
@@ -23,7 +24,7 @@ enum class CarHudTheme(
     ),
     CYBER_CYAN(
         id = "cyber_cyan",
-        label = "Cyber Cyan",
+        labelRes = R.string.theme_cyber_cyan,
         primaryColor = Color.rgb(0, 229, 255),
         headColor = Color.rgb(225, 252, 255),
         tailColor = Color.rgb(0, 78, 105),
@@ -32,7 +33,7 @@ enum class CarHudTheme(
     ),
     GOLD_SPORT(
         id = "gold_sport",
-        label = "Gold Sport",
+        labelRes = R.string.theme_gold_sport,
         primaryColor = Color.rgb(255, 213, 79),
         headColor = Color.rgb(255, 250, 224),
         tailColor = Color.rgb(120, 82, 0),
@@ -41,7 +42,7 @@ enum class CarHudTheme(
     ),
     CRIMSON_RED(
         id = "crimson_red",
-        label = "Crimson Red",
+        labelRes = R.string.theme_crimson_red,
         primaryColor = Color.rgb(255, 59, 92),
         headColor = Color.rgb(255, 228, 234),
         tailColor = Color.rgb(115, 0, 28),
@@ -50,7 +51,7 @@ enum class CarHudTheme(
     ),
     RAINBOW_RGB(
         id = "rainbow_rgb",
-        label = "Rainbow RGB",
+        labelRes = R.string.theme_rainbow_rgb,
         primaryColor = Color.rgb(0, 229, 255),
         headColor = Color.rgb(245, 252, 255),
         tailColor = Color.rgb(55, 20, 95),

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Large 2K / Tablet screens (e.g. 2000x1200 Lenovo Idea Tab Pro) -->
+    <dimen name="hud_root_padding">14dp</dimen>
+    <dimen name="hud_topbar_height">30dp</dimen>
+    <dimen name="hud_section_gap">8dp</dimen>
+    <dimen name="hud_card_gap">10dp</dimen>
+    <dimen name="hud_card_padding">14dp</dimen>
+    <dimen name="hud_card_clock_padding">16dp</dimen>
+    <dimen name="hud_compass_height">32dp</dimen>
+    <dimen name="hud_eq_height">94dp</dimen>
+    <dimen name="hud_media_quick_row_height">44dp</dimen>
+    <dimen name="hud_media_quick_btn_height">40dp</dimen>
+    <dimen name="hud_media_ctrl_row_height">56dp</dimen>
+    <dimen name="hud_media_ctrl_btn_height">52dp</dimen>
+    <dimen name="hud_media_play_btn_height">54dp</dimen>
+    <dimen name="hud_dock_height">60dp</dimen>
+    <dimen name="hud_dock_gap">8dp</dimen>
+    <dimen name="hud_dock_icon_size">28dp</dimen>
+
+    <dimen name="hud_text_topbar">13sp</dimen>
+    <dimen name="hud_text_card_header">12sp</dimen>
+    <dimen name="hud_text_telemetry_label">10sp</dimen>
+    <dimen name="hud_text_telemetry_value">12sp</dimen>
+    <dimen name="hud_text_trip">11sp</dimen>
+    <dimen name="hud_text_clock">62sp</dimen>
+    <dimen name="hud_text_seconds">22sp</dimen>
+    <dimen name="hud_text_date">16sp</dimen>
+    <dimen name="hud_text_weather_emoji">24sp</dimen>
+    <dimen name="hud_weather_icon_box">42dp</dimen>
+    <dimen name="hud_text_weather_place">14sp</dimen>
+    <dimen name="hud_text_weather_cond">12sp</dimen>
+    <dimen name="hud_text_weather_temp">28sp</dimen>
+    <dimen name="hud_text_weather_details">13sp</dimen>
+    <dimen name="hud_text_media_title">19sp</dimen>
+    <dimen name="hud_text_media_artist">13sp</dimen>
+    <dimen name="hud_text_dock">14sp</dimen>
+</resources>

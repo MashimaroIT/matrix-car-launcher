@@ -63,18 +63,18 @@ object MediaBackend {
                 supportsMetadata = true,
                 hasAccess = false,
                 isPlaying = audioActive,
-                title = if (audioActive) "กำลังเล่นเสียง / เพลงอยู่" else "ยังไม่ได้เปิดสิทธิ์อ่านชื่อเพลง",
-                artist = "กดปุ่มเปิดสิทธิ์ด้านล่างเพื่อแสดงชื่อเพลง",
-                sourceApp = if (audioActive) "PLAYING" else "MEDIA"
+                title = context.getString(if (audioActive) R.string.media_playing_title else R.string.media_need_perm_title),
+                artist = context.getString(R.string.media_need_perm_hint),
+                sourceApp = context.getString(if (audioActive) R.string.media_source_playing else R.string.media_source_idle)
             )
         }
 
         return try {
             val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
-                ?: return fallbackAccessState(audioActive)
+                ?: return fallbackAccessState(context, audioActive)
             val component = ComponentName(context, CarMediaNotificationService::class.java)
             val active = pickBestController(msm.getActiveSessions(component))
-                ?: return fallbackAccessState(audioActive)
+                ?: return fallbackAccessState(context, audioActive)
 
             val meta = active.metadata
             val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
@@ -86,14 +86,16 @@ object MediaBackend {
                 supportsMetadata = true,
                 hasAccess = true,
                 isPlaying = playing,
-                title = title.ifEmpty { if (playing) "กำลังเล่นสื่ออยู่" else "ยังไม่มีเพลงที่เล่น" },
-                artist = artist.ifEmpty { "YouTube Music / Spotify" },
+                title = title.ifEmpty {
+                    context.getString(if (playing) R.string.media_playing_title else R.string.media_idle)
+                },
+                artist = artist.ifEmpty { context.getString(R.string.media_default_artist) },
                 sourceApp = appLabel
             )
         } catch (_: SecurityException) {
             NowPlayingState(supportsMetadata = true, hasAccess = false, isPlaying = audioActive)
         } catch (_: Exception) {
-            fallbackAccessState(audioActive)
+            fallbackAccessState(context, audioActive)
         }
     }
 
@@ -129,14 +131,14 @@ object MediaBackend {
         }
     }
 
-    private fun fallbackAccessState(audioActive: Boolean): NowPlayingState {
+    private fun fallbackAccessState(context: Context, audioActive: Boolean): NowPlayingState {
         return NowPlayingState(
             supportsMetadata = true,
             hasAccess = true,
             isPlaying = audioActive,
-            title = if (audioActive) "กำลังเล่นเสียง / เพลงอยู่" else "พร้อมควบคุมสื่อ",
-            artist = "YouTube Music / Spotify",
-            sourceApp = if (audioActive) "PLAYING" else "MEDIA"
+            title = context.getString(if (audioActive) R.string.media_playing_title else R.string.media_ready_title),
+            artist = context.getString(R.string.media_default_artist),
+            sourceApp = context.getString(if (audioActive) R.string.media_source_playing else R.string.media_source_idle)
         )
     }
 

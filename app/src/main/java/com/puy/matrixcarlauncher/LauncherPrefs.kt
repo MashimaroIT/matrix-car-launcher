@@ -2,13 +2,14 @@ package com.puy.matrixcarlauncher
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 
-enum class EqStyle(val id: String, val label: String) {
-    CLASSIC_BARS("bars", "Classic Bars"),
-    SEGMENTED_LED("led", "Segmented LED"),
-    RETRO_PEAK("retro_peak", "Retro Peak"),
-    MIRROR_WAVE("mirror", "Mirror Wave"),
-    PULSE_SCOPE("pulse", "Pulse Scope");
+enum class EqStyle(val id: String, @StringRes val labelRes: Int) {
+    CLASSIC_BARS("bars", R.string.eq_style_bars),
+    SEGMENTED_LED("led", R.string.eq_style_led),
+    RETRO_PEAK("retro_peak", R.string.eq_style_retro),
+    MIRROR_WAVE("mirror", R.string.eq_style_mirror),
+    PULSE_SCOPE("pulse", R.string.eq_style_pulse);
 
     companion object {
         fun fromId(id: String?): EqStyle =
@@ -16,10 +17,10 @@ enum class EqStyle(val id: String, val label: String) {
     }
 }
 
-enum class EqColorMode(val id: String, val label: String) {
-    FOLLOW_THEME("theme", "ตามสีธีม"),
-    HIFI_CLASSIC("hifi", "Hi-Fi เขียว-เหลือง-แดง"),
-    RAINBOW_RGB("rainbow", "Rainbow RGB");
+enum class EqColorMode(val id: String, @StringRes val labelRes: Int) {
+    FOLLOW_THEME("theme", R.string.eq_color_theme),
+    HIFI_CLASSIC("hifi", R.string.eq_color_hifi),
+    RAINBOW_RGB("rainbow", R.string.eq_color_rainbow);
 
     companion object {
         fun fromId(id: String?): EqColorMode =
@@ -27,14 +28,44 @@ enum class EqColorMode(val id: String, val label: String) {
     }
 }
 
+enum class NightDimmerLevel(val level: Int, val overlayAlpha: Float, @StringRes val labelRes: Int) {
+    OFF(0, 0f, R.string.dimmer_0),
+    MEDIUM(1, 0.30f, R.string.dimmer_30),
+    DEEP(2, 0.55f, R.string.dimmer_55);
+
+    companion object {
+        fun fromLevel(level: Int): NightDimmerLevel =
+            entries.firstOrNull { it.level == level } ?: OFF
+    }
+}
+
+/**
+ * Centralized SharedPreferences manager for Matrix Car HUD (v2.0).
+ * Organized into clear groups (Display, Driving Aids, Locale/Units, Trip, Dock, Weather)
+ * to stay clean and easily extensible for future editions.
+ */
 class LauncherPrefs(context: Context) {
 
+    private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // --- Visual & Theme Settings ---
     var theme: CarHudTheme
         get() = CarHudTheme.fromId(prefs.getString(KEY_THEME, CarHudTheme.MATRIX_GREEN.id))
         set(value) = prefs.edit().putString(KEY_THEME, value.id).apply()
+
+    var autoDayNightTheme: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_DAY_NIGHT, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_DAY_NIGHT, value).apply()
+
+    var dayTheme: CarHudTheme
+        get() = CarHudTheme.fromId(prefs.getString(KEY_DAY_THEME, CarHudTheme.CYBER_CYAN.id))
+        set(value) = prefs.edit().putString(KEY_DAY_THEME, value.id).apply()
+
+    var nightTheme: CarHudTheme
+        get() = CarHudTheme.fromId(prefs.getString(KEY_NIGHT_THEME, CarHudTheme.MATRIX_GREEN.id))
+        set(value) = prefs.edit().putString(KEY_NIGHT_THEME, value.id).apply()
 
     var eqStyle: EqStyle
         get() = EqStyle.fromId(prefs.getString(KEY_EQ_STYLE, EqStyle.RETRO_PEAK.id))
@@ -48,9 +79,10 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_MATRIX_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MATRIX_ENABLED, value).apply()
 
+    // Default false in v2.0 so car head units run smooth static rainbow glow unless user enables flow
     var ambientBorderFlow: Boolean
-        get() = prefs.getBoolean(KEY_AMBIENT_FLOW, true)
-        set(value) = prefs.edit().putBoolean(KEY_AMBIENT_FLOW, value).apply()
+        get() = prefs.getBoolean(KEY_AMBIENT_FLOW_V2, false)
+        set(value) = prefs.edit().putBoolean(KEY_AMBIENT_FLOW_V2, value).apply()
 
     var rainSpeed: Float
         get() = prefs.getFloat(KEY_RAIN_SPEED, 1.0f).coerceIn(0.4f, 2.0f)
@@ -63,10 +95,64 @@ class LauncherPrefs(context: Context) {
             ?: DEFAULT_COCKPIT_TITLE
         set(value) = prefs.edit().putString(KEY_COCKPIT_TITLE, value.trim()).apply()
 
+    // --- Driving Aids & HUD Projection ---
+    var startupSweepEnabled: Boolean
+        get() = prefs.getBoolean(KEY_STARTUP_SWEEP, true)
+        set(value) = prefs.edit().putBoolean(KEY_STARTUP_SWEEP, value).apply()
+
+    // 0 = OFF, otherwise alert threshold in km/h (e.g. 60, 80, 100, 120, 140, custom)
+    var speedLimitKmh: Int
+        get() = prefs.getInt(KEY_SPEED_LIMIT_KMH, 0).coerceIn(0, 220)
+        set(value) = prefs.edit().putInt(KEY_SPEED_LIMIT_KMH, value.coerceIn(0, 220)).apply()
+
+    var nightDimmer: NightDimmerLevel
+        get() = NightDimmerLevel.fromLevel(prefs.getInt(KEY_NIGHT_DIMMER, NightDimmerLevel.OFF.level))
+        set(value) = prefs.edit().putInt(KEY_NIGHT_DIMMER, value.level).apply()
+
+    var hudMirrorEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HUD_MIRROR, false)
+        set(value) = prefs.edit().putBoolean(KEY_HUD_MIRROR, value).apply()
+
+    // --- Time & Temperature Units (Speed fixed to km/h for v2.0 test) ---
+    var timeFormat24h: Boolean
+        get() = prefs.getBoolean(KEY_TIME_24H, true)
+        set(value) = prefs.edit().putBoolean(KEY_TIME_24H, value).apply()
+
+    var tempUnitFahrenheit: Boolean
+        get() = prefs.getBoolean(KEY_TEMP_FAHRENHEIT, false)
+        set(value) = prefs.edit().putBoolean(KEY_TEMP_FAHRENHEIT, value).apply()
+
+    // --- Persistent Telemetry & Trip Computer ---
     var lastBearingDeg: Float
         get() = prefs.getFloat(KEY_LAST_BEARING, -1f)
         set(value) = prefs.edit().putFloat(KEY_LAST_BEARING, value).apply()
 
+    var tripDistanceMeters: Double
+        get() = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_TRIP_DIST_METERS, 0L))
+            .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        private set(value) = prefs.edit()
+            .putLong(KEY_TRIP_DIST_METERS, java.lang.Double.doubleToRawLongBits(value.coerceAtLeast(0.0)))
+            .apply()
+
+    var tripMovingTimeMs: Long
+        get() = prefs.getLong(KEY_TRIP_MOVING_MS, 0L).coerceAtLeast(0L)
+        private set(value) = prefs.edit().putLong(KEY_TRIP_MOVING_MS, value.coerceAtLeast(0L)).apply()
+
+    fun saveTripState(distanceMeters: Double, movingTimeMs: Long) {
+        prefs.edit()
+            .putLong(
+                KEY_TRIP_DIST_METERS,
+                java.lang.Double.doubleToRawLongBits(distanceMeters.coerceAtLeast(0.0))
+            )
+            .putLong(KEY_TRIP_MOVING_MS, movingTimeMs.coerceAtLeast(0L))
+            .apply()
+    }
+
+    fun resetTripState() {
+        saveTripState(0.0, 0L)
+    }
+
+    // --- Dock Shortcuts ---
     fun getDockPackage(slotIndex: Int, defaultPkg: String): String {
         return prefs.getString("dock_pkg_$slotIndex", defaultPkg) ?: defaultPkg
     }
@@ -75,11 +161,13 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putString("dock_pkg_$slotIndex", pkg).apply()
     }
 
+    // --- Weather Cache ---
     fun saveWeatherCache(snap: WeatherSnapshot) {
         prefs.edit()
             .putInt(KEY_WEATHER_TEMP, snap.tempC)
             .putInt(KEY_WEATHER_FEELS, snap.feelsLikeC)
             .putInt(KEY_WEATHER_WIND, snap.windKmh)
+            .putInt(KEY_WEATHER_CODE, snap.wmoCode)
             .putString(KEY_WEATHER_ICON, snap.iconEmoji)
             .putString(KEY_WEATHER_COND, snap.conditionText)
             .putInt(KEY_WEATHER_HUMID, snap.humidity)
@@ -94,10 +182,11 @@ class LauncherPrefs(context: Context) {
             tempC = prefs.getInt(KEY_WEATHER_TEMP, 28),
             feelsLikeC = prefs.getInt(KEY_WEATHER_FEELS, 30),
             windKmh = prefs.getInt(KEY_WEATHER_WIND, 8),
+            wmoCode = prefs.getInt(KEY_WEATHER_CODE, -1),
             iconEmoji = prefs.getString(KEY_WEATHER_ICON, "⛅") ?: "⛅",
-            conditionText = prefs.getString(KEY_WEATHER_COND, "ท้องฟ้าโปร่ง") ?: "ท้องฟ้าโปร่ง",
+            conditionText = prefs.getString(KEY_WEATHER_COND, "") ?: "",
             humidity = prefs.getInt(KEY_WEATHER_HUMID, 60),
-            placeName = prefs.getString(KEY_WEATHER_PLACE, "ตำแหน่งปัจจุบัน") ?: "ตำแหน่งปัจจุบัน",
+            placeName = prefs.getString(KEY_WEATHER_PLACE, "") ?: "",
             updatedAtMs = prefs.getLong(KEY_WEATHER_TS, 0L)
         )
     }
@@ -106,6 +195,7 @@ class LauncherPrefs(context: Context) {
         val tempC: Int,
         val feelsLikeC: Int,
         val windKmh: Int,
+        val wmoCode: Int,
         val iconEmoji: String,
         val conditionText: String,
         val humidity: Int,
@@ -116,17 +206,32 @@ class LauncherPrefs(context: Context) {
     companion object {
         private const val PREFS_NAME = "matrix_car_launcher_prefs"
         private const val KEY_THEME = "hud_theme"
+        private const val KEY_AUTO_DAY_NIGHT = "auto_day_night_theme"
+        private const val KEY_DAY_THEME = "day_theme_id"
+        private const val KEY_NIGHT_THEME = "night_theme_id"
         private const val KEY_EQ_STYLE = "eq_style"
         private const val KEY_EQ_COLOR = "eq_color_mode"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
-        private const val KEY_AMBIENT_FLOW = "ambient_border_flow"
+        private const val KEY_AMBIENT_FLOW_V2 = "ambient_flow_enabled"
         private const val KEY_RAIN_SPEED = "rain_speed"
         private const val KEY_COCKPIT_TITLE = "cockpit_title"
-        private const val DEFAULT_COCKPIT_TITLE = "PUY'S COCKPIT • MATRIX OS"
+        private const val DEFAULT_COCKPIT_TITLE = "MATRIX COCKPIT • HUD OS"
+
+        private const val KEY_STARTUP_SWEEP = "startup_sweep_enabled"
+        private const val KEY_SPEED_LIMIT_KMH = "speed_limit_kmh"
+        private const val KEY_NIGHT_DIMMER = "night_dimmer_level"
+        private const val KEY_HUD_MIRROR = "hud_mirror_enabled"
+        private const val KEY_TIME_24H = "time_format_24h"
+        private const val KEY_TEMP_FAHRENHEIT = "temp_unit_fahrenheit"
+
         private const val KEY_LAST_BEARING = "last_bearing_deg"
+        private const val KEY_TRIP_DIST_METERS = "trip_distance_meters_bits"
+        private const val KEY_TRIP_MOVING_MS = "trip_moving_time_ms"
+
         private const val KEY_WEATHER_TEMP = "weather_temp"
         private const val KEY_WEATHER_FEELS = "weather_feels"
         private const val KEY_WEATHER_WIND = "weather_wind"
+        private const val KEY_WEATHER_CODE = "weather_wmo_code"
         private const val KEY_WEATHER_ICON = "weather_icon"
         private const val KEY_WEATHER_COND = "weather_cond"
         private const val KEY_WEATHER_HUMID = "weather_humid"

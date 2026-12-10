@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_listener_label">Matrix Car Media Controller</string>
+
+    <!-- Top Status Bar -->
+    <string name="gps_searching">GPS: กำลังค้นหาสัญญาณ...</string>
+    <string name="gps_need_perm">แตะเพื่อเปิดสิทธิ์ GPS ความเร็ว</string>
+    <string name="gps_locked">GPS พร้อม (%d ดวง)</string>
+    <string name="net_wifi">Wi-Fi</string>
+    <string name="net_cellular">4G/5G</string>
+    <string name="net_lan">LAN</string>
+    <string name="net_online">ONLINE</string>
+    <string name="net_offline">OFFLINE</string>
+    <string name="bt_on">BT ON</string>
+    <string name="bt_off">BT OFF</string>
+
+    <!-- Left Card: GPS Telemetry + Trip -->
+    <string name="telemetry_header">GPS TELEMETRY</string>
+    <string name="max_speed_label">MAX SPEED</string>
+    <string name="direction_label">DIRECTION</string>
+    <string name="altitude_label">ALTITUDE</string>
+    <string name="compass_standing">รอเคลื่อนที่</string>
+    <string name="speed_unit_kmh">km/h</string>
+    <string name="speed_unit_kmh_upper">KM/H</string>
+    <string name="altitude_placeholder">-- m</string>
+    <string name="altitude_value">%d m</string>
+    <string name="max_speed_value">%1$d km/h</string>
+    <string name="max_speed_reset_toast">รีเซ็ตความเร็วสูงสุดแล้ว</string>
+
+    <string name="trip_label">TRIP</string>
+    <string name="trip_avg_label">AVG</string>
+    <string name="trip_time_label">TIME</string>
+    <string name="trip_dist_km">%.1f km</string>
+    <string name="trip_reset_title">รีเซ็ตข้อมูลทริป?</string>
+    <string name="trip_reset_message">ต้องการล้างระยะทางทริป ความเร็วเฉลี่ย และเวลาขับขี่สะสมใช่ไหมคะ?</string>
+    <string name="trip_reset_confirm">รีเซ็ต</string>
+    <string name="trip_reset_done">รีเซ็ตทริปเรียบร้อยแล้ว</string>
+
+    <string name="dir_n">ทิศเหนือ</string>
+    <string name="dir_ne">ตะวันออกเฉียงเหนือ</string>
+    <string name="dir_e">ทิศตะวันออก</string>
+    <string name="dir_se">ตะวันออกเฉียงใต้</string>
+    <string name="dir_s">ทิศใต้</string>
+    <string name="dir_sw">ตะวันตกเฉียงใต้</string>
+    <string name="dir_w">ทิศตะวันตก</string>
+    <string name="dir_nw">ตะวันตกเฉียงเหนือ</string>
+
+    <!-- Center Card: Clock & Weather -->
+    <string name="default_cockpit_title">MATRIX COCKPIT • HUD OS</string>
+    <string name="weather_loading">กำลังอัปเดตสภาพอากาศ...</string>
+    <string name="weather_offline">รอสัญญาณ GPS / เน็ต</string>
+    <string name="weather_place_fallback">ตำแหน่งปัจจุบัน</string>
+    <string name="weather_tap_refresh">แตะเพื่ออัปเดตสภาพอากาศ</string>
+    <string name="weather_wait_gps">กำลังรอสัญญาณ GPS เพื่อดึงสภาพอากาศ</string>
+    <string name="weather_details_fmt">ชื้น %1$d%% • ลม %2$d km/h • รู้สึก %3$d°</string>
+    <string name="wmo_clear">ท้องฟ้าแจ่มใส</string>
+    <string name="wmo_partly_cloudy">มีเมฆบางส่วน</string>
+    <string name="wmo_overcast">มีเมฆมาก</string>
+    <string name="wmo_fog">มีหมอก</string>
+    <string name="wmo_drizzle">ฝนปรอยๆ</string>
+    <string name="wmo_rain">ฝนตก</string>
+    <string name="wmo_heavy_rain">ฝนตกหนัก</string>
+    <string name="wmo_thunder">พายุฝนฟ้าคะนอง</string>
+    <string name="wmo_normal">อากาศปกติ</string>
+
+    <!-- Right Card: Media -->
+    <string name="media_header">MEDIA &amp; AUDIO HUD</string>
+    <string name="media_source_playing">PLAYING</string>
+    <string name="media_source_audio">AUDIO</string>
+    <string name="media_source_idle">MEDIA</string>
+    <string name="media_playing_title">กำลังเล่นเสียง / เพลงอยู่</string>
+    <string name="media_ready_title">พร้อมควบคุมสื่อ</string>
+    <string name="media_safe_hint">กดปุ่ม ⏮ ⏯ ⏭ หรือเปิด YT Music ด้านล่าง</string>
+    <string name="media_idle">ยังไม่มีเพลงที่เล่น</string>
+    <string name="media_need_perm_title">ยังไม่ได้เปิดสิทธิ์อ่านชื่อเพลง</string>
+    <string name="media_need_perm_hint">กดปุ่มเปิดสิทธิ์ด้านล่างเพื่อแสดงชื่อเพลง</string>
+    <string name="media_hint_perm">แตะเพื่ออนุญาตคุมเพลงจาก YT Music / Spotify</string>
+    <string name="media_default_artist">YouTube Music / Spotify</string>
+    <string name="media_music_app_fallback">แอปเพลง</string>
+
+    <!-- Bottom Dock & Overlays -->
+    <string name="dock_maps">Maps</string>
+    <string name="dock_yt_music">YT Music</string>
+    <string name="dock_youtube">YouTube</string>
+    <string name="dock_settings">ตั้งค่า</string>
+    <string name="dock_all_apps">แอปทั้งหมด</string>
+    <string name="btn_close">ปิด ✕</string>
+    <string name="btn_done">เสร็จสิ้น ✕</string>
+    <string name="btn_cancel">ยกเลิก</string>
+
+    <string name="apps_title_all">แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)</string>
+    <string name="apps_title_dock">เลือกแอปสำหรับปุ่มลัด Dock #%d</string>
+    <string name="apps_title_alt_player">เลือกแอปวิทยุ / เครื่องเล่นเพลงประจำรถ</string>
+    <string name="dock_shortcut_saved">ตั้งปุ่มลัดเป็น %s แล้ว</string>
+    <string name="app_not_found_hint">ไม่พบแอป %s ในเครื่อง (กดค้างปุ่มเพื่อเลือกแอปอื่นได้ค่ะ)</string>
+    <string name="dock_pick_btn_fmt">ปุ่ม %1$d: %2$s</string>
+
+    <!-- Settings Panel -->
+    <string name="settings_title">ตั้งค่า Matrix Car HUD</string>
+    <string name="settings_cockpit_hint">ข้อความหัวข้อบนหน้าปัดนาฬิกา (เช่น ชื่อรถ / ชื่อเจ้าของ)</string>
+    <string name="settings_section_theme">โทนสีหน้าปัด (ค่าเริ่มต้น: Matrix Green)</string>
+    <string name="settings_switch_auto_theme">สลับธีม กลางวัน / กลางคืน อัตโนมัติ (06:00 – 18:00)</string>
+    <string name="settings_day_theme_label">ธีมกลางวัน (06:00 – 17:59)</string>
+    <string name="settings_night_theme_label">ธีมกลางคืน (18:00 – 05:59)</string>
+    <string name="settings_auto_theme_disabled_toast">ปิดโหมด Auto Day/Night แล้ว (ใช้ธีมที่เลือกเอง)</string>
+
+    <string name="settings_section_eq_style">รูปแบบแท่ง EQ (Equalizer Style)</string>
+    <string name="settings_section_eq_color">สีของ EQ (Equalizer Color)</string>
+
+    <string name="settings_section_visuals">เอฟเฟกต์ &amp; ระบบช่วยขับขี่</string>
+    <string name="settings_switch_matrix_rain">เปิดสายฝน Matrix เคลื่อนไหวด้านหลัง</string>
+    <string name="settings_switch_ambient_flow">วิ่งแสงขอบ Ambient Light (ธีม Rainbow RGB — ปิด = รุ้งนิ่งลื่นสุด)</string>
+    <string name="settings_rain_speed_label">ความเร็วสายฝน Matrix</string>
+    <string name="settings_switch_startup_sweep">กวาดไมล์ตอนเปิดแอป / จอตื่นจาก Sleep</string>
+    <string name="settings_switch_hud_mirror">โหมด HUD สะท้อนกระจกหน้า (กลับภาพซ้าย-ขวา)</string>
+
+    <string name="settings_section_speed_limit">แจ้งเตือนความเร็วเกินกำหนด (km/h)</string>
+    <string name="speed_limit_off">ปิด</string>
+    <string name="speed_limit_custom">กำหนดเอง</string>
+    <string name="speed_limit_custom_fmt">กำหนดเอง (%d)</string>
+    <string name="speed_limit_dialog_title">กำหนดความเร็วแจ้งเตือน (km/h)</string>
+    <string name="speed_limit_dialog_hint">ใส่ความเร็ว 20 – 220 km/h (ใส่ 0 เพื่อปิด)</string>
+    <string name="speed_limit_invalid">กรุณาใส่ตัวเลข 0 หรือ 20–220 นะคะ</string>
+
+    <string name="settings_section_dimmer">หรี่แสงหน้าจอกลางคืน (Overlay ในแอป ไม่ทับ ILL รถ)</string>
+    <string name="dimmer_0">0% (ปกติ)</string>
+    <string name="dimmer_30">30%</string>
+    <string name="dimmer_55">55%</string>
+
+    <string name="settings_section_locale_units">ภาษา เวลา และหน่วยอุณหภูมิ</string>
+    <string name="settings_lang_label">ภาษา</string>
+    <string name="lang_th">ไทย (TH)</string>
+    <string name="lang_en">English (EN)</string>
+    <string name="time_24h">24 ชม.</string>
+    <string name="time_12h">12 ชม. (AM/PM)</string>
+    <string name="temp_c">°C</string>
+    <string name="temp_f">°F</string>
+
+    <string name="settings_section_dock">เปลี่ยนแอปปุ่มลัด Dock ด้านล่าง (หรือกดค้างที่ปุ่มโดยตรง)</string>
+    <string name="settings_btn_gps_perm">เปิดสิทธิ์ GPS</string>
+    <string name="settings_btn_media_perm">สิทธิ์อ่านชื่อเพลง</string>
+    <string name="settings_btn_car_settings">ตั้งค่าจอรถ</string>
+    <string name="settings_btn_default_home">สลับ / ตั้งหน้าหลัก</string>
+    <string name="settings_choose_home_title">เลือกหน้าจอหลัก (Home Launcher)</string>
+    <string name="settings_cannot_open_android">ไม่สามารถเปิดหน้าตั้งค่าระบบได้</string>
+
+    <string name="settings_btn_crash_log">⚠ พบข้อมูล Error ล่าสุด (แตะเพื่อดู)</string>
+    <string name="crash_log_title">ประวัติ Error ล่าสุด</string>
+    <string name="crash_log_empty">ไม่มีประวัติ Error</string>
+    <string name="crash_log_clear">ล้างประวัติ</string>
+
+    <!-- Theme & EQ Labels -->
+    <string name="theme_matrix_green">Matrix Green</string>
+    <string name="theme_cyber_cyan">Cyber Cyan</string>
+    <string name="theme_gold_sport">Gold Sport</string>
+    <string name="theme_crimson_red">Crimson Red</string>
+    <string name="theme_rainbow_rgb">Rainbow RGB</string>
+
+    <string name="eq_style_bars">Classic Bars</string>
+    <string name="eq_style_led">Segmented LED</string>
+    <string name="eq_style_retro">Retro Peak</string>
+    <string name="eq_style_mirror">Mirror Wave</string>
+    <string name="eq_style_pulse">Pulse Scope</string>
+
+    <string name="eq_color_theme">ตามสีธีม</string>
+    <string name="eq_color_hifi">Hi-Fi เขียว-เหลือง-แดง</string>
+    <string name="eq_color_rainbow">Rainbow RGB</string>
+</resources>

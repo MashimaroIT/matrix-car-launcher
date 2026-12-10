@@ -24,23 +24,29 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.puy.matrixcarlauncher.databinding.ActivityMainBinding
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -48,6 +54,7 @@ import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener {
 
@@ -72,11 +79,29 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var lastLat: Double? = null
     private var lastLon: Double? = null
     private var maxSpeedKmh = 0f
+    private var currentCleanSpeedKmh = 0f
+    private var isOverSpeed = false
+
+    // Trip computer state (real GPS filtered)
+    private var tripDistanceMeters = 0.0
+    private var tripMovingTimeMs = 0L
+    private var lastTripLocation: Location? = null
+    private var lastTripElapsedMs = 0L
+    private var lastTripSaveElapsedMs = 0L
+
     private var editingDockSlot: Int? = null
     private var suppressSettingsListeners = false
     private var isResumedState = false
+    private var isWindowFocused = false
     private var screenReceiverRegistered = false
     private var locationStarted = false
+
+    private var speedLimitCustomChip: Chip? = null
+
+    // Shared synchronized ticker (~10.5 FPS) for Ambient Flow & Speed Limit Red Pulse
+    private var hudTickerRunning = false
+    private var ambientFlowAngle = 0f
+    private var alertPulseTick = 0f
 
     private val dockDefaults = listOf(
         DockDefault(0, "com.google.android.apps.maps", "Maps"),
@@ -89,8 +114,46 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private val clockRunnable = object : Runnable {
         override fun run() {
             updateClockViews()
+            checkAutoDayNightTheme()
             scheduleAsyncStatusRefresh()
             mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    private val hudEffectsTicker = object : Runnable {
+        override fun run() {
+            if (!hudTickerRunning) return
+            var keepTicking = false
+
+            if (currentTheme.isRainbow && prefs.ambientBorderFlow) {
+                ambientFlowAngle = (ambientFlowAngle + 4.5f) % 360f
+                binding.cardClock.setAmbientAngle(ambientFlowAngle)
+                binding.cardWeather.setAmbientAngle(ambientFlowAngle)
+                binding.cardMedia.setAmbientAngle(ambientFlowAngle)
+                if (!isOverSpeed) {
+                    binding.cardSpeed.setAmbientAngle(ambientFlowAngle)
+                }
+                binding.dockBtn0.setAmbientAngle(ambientFlowAngle)
+                binding.dockBtn1.setAmbientAngle(ambientFlowAngle)
+                binding.dockBtn2.setAmbientAngle(ambientFlowAngle)
+                binding.dockBtnSettings.setAmbientAngle(ambientFlowAngle)
+                binding.dockBtnAllApps.setAmbientAngle(ambientFlowAngle)
+                keepTicking = true
+            }
+
+            if (isOverSpeed) {
+                alertPulseTick = (alertPulseTick + 0.55f) % 6.2831855f
+                val pulse = 0.5f + 0.5f * sin(alertPulseTick)
+                binding.cardSpeed.setAlertState(true, pulse)
+                binding.speedGauge.setOverSpeedAlert(true, pulse)
+                keepTicking = true
+            }
+
+            if (keepTicking) {
+                mainHandler.postDelayed(this, 95L)
+            } else {
+                hudTickerRunning = false
+            }
         }
     }
 
@@ -120,6 +183,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 Intent.ACTION_SCREEN_ON -> {
                     if (isResumedState) {
                         resumeActiveWork(delayHardwareMs = 1300L)
+                        if (prefs.startupSweepEnabled) {
+                            binding.speedGauge.post { binding.speedGauge.playStartupSweep() }
+                        }
                     }
                 }
             }
@@ -152,16 +218,28 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
+        tripDistanceMeters = prefs.tripDistanceMeters
+        tripMovingTimeMs = prefs.tripMovingTimeMs
+
         gpsThread = HandlerThread("CarGpsThread").apply { start() }
         gpsHandler = Handler(gpsThread!!.looper)
+
+        binding.hudMirrorContainer.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            v.pivotX = v.width * 0.5f
+            v.pivotY = v.height * 0.5f
+        }
 
         setupAppsDrawer()
         setupSettingsPanel()
         setupControls()
         applyCurrentTheme()
+        applyNightDimmer()
+        applyHudMirror()
         refreshDockSlots()
         loadCachedWeather()
         restoreLastCompass()
+        renderTripStats()
+        binding.tvMaxSpeed.text = getString(R.string.max_speed_value, maxSpeedKmh.roundToInt())
         registerScreenReceiver()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -175,6 +253,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 }
             }
         })
+
+        // Trigger Ignition Gauge Sweep only on fresh cold launch (not language/config recreate)
+        if (savedInstanceState == null && prefs.startupSweepEnabled) {
+            binding.speedGauge.post { binding.speedGauge.playStartupSweep() }
+        }
 
         if (!hasLocationPermission()) {
             binding.tvGpsStatus.text = getString(R.string.gps_need_perm)
@@ -203,8 +286,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        isWindowFocused = hasFocus
         if (!hasFocus) {
-            // Pause animations immediately when reverse camera or system overlay takes focus
             stopVisualAnimations()
         } else if (isResumedState) {
             hideSystemBarsForCarHud()
@@ -214,6 +297,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onDestroy() {
         unregisterScreenReceiver()
+        prefs.saveTripState(tripDistanceMeters, tripMovingTimeMs)
+        binding.speedGauge.cancelStartupSweep()
         mainHandler.removeCallbacksAndMessages(null)
         val threadToQuit = gpsThread
         val handler = gpsHandler
@@ -238,29 +323,30 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private fun startVisualAnimations() {
         binding.matrixBg.start()
         binding.audioSpectrum.start()
-        binding.cardSpeed.startAmbient()
-        binding.cardClock.startAmbient()
-        binding.cardWeather.startAmbient()
-        binding.cardMedia.startAmbient()
-        binding.dockBtn0.startAmbient()
-        binding.dockBtn1.startAmbient()
-        binding.dockBtn2.startAmbient()
-        binding.dockBtnSettings.startAmbient()
-        binding.dockBtnAllApps.startAmbient()
+        syncHudEffectsTicker()
     }
 
     private fun stopVisualAnimations() {
         binding.matrixBg.stop()
         binding.audioSpectrum.stop()
-        binding.cardSpeed.stopAmbient()
-        binding.cardClock.stopAmbient()
-        binding.cardWeather.stopAmbient()
-        binding.cardMedia.stopAmbient()
-        binding.dockBtn0.stopAmbient()
-        binding.dockBtn1.stopAmbient()
-        binding.dockBtn2.stopAmbient()
-        binding.dockBtnSettings.stopAmbient()
-        binding.dockBtnAllApps.stopAmbient()
+        stopHudEffectsTicker()
+    }
+
+    private fun syncHudEffectsTicker() {
+        val needsTicker = isResumedState && isWindowFocused &&
+            ((currentTheme.isRainbow && prefs.ambientBorderFlow) || isOverSpeed)
+        if (needsTicker && !hudTickerRunning) {
+            hudTickerRunning = true
+            mainHandler.removeCallbacks(hudEffectsTicker)
+            mainHandler.post(hudEffectsTicker)
+        } else if (!needsTicker) {
+            stopHudEffectsTicker()
+        }
+    }
+
+    private fun stopHudEffectsTicker() {
+        hudTickerRunning = false
+        mainHandler.removeCallbacks(hudEffectsTicker)
     }
 
     private fun resumeActiveWork(delayHardwareMs: Long) {
@@ -281,6 +367,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         stopVisualAnimations()
         MediaBackend.removeUiCallback(mediaCallback)
         stopLocationUpdatesAsync()
+
+        // Flush trip stats cleanly & break segment so parking gap isn't bridged
+        prefs.saveTripState(tripDistanceMeters, tripMovingTimeMs)
+        lastTripLocation = null
+        lastTripElapsedMs = 0L
+
         try {
             sensorManager?.unregisterListener(this)
         } catch (_: Exception) {
@@ -336,34 +428,45 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 prefs.setDockPackage(slot, app.packageName)
                 refreshDockSlots()
                 closeAllAppsDrawer()
-                Toast.makeText(this, "ตั้งปุ่มลัดเป็น ${app.label} แล้ว", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    getString(R.string.dock_shortcut_saved, app.label),
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
                 closeAllAppsDrawer()
                 launchPackage(app.packageName, app.label)
             }
         }
-        binding.rvAllApps.layoutManager = GridLayoutManager(this, 5)
+        val span = (resources.configuration.screenWidthDp / 160).coerceIn(4, 7)
+        binding.rvAllApps.layoutManager = GridLayoutManager(this, span)
         binding.rvAllApps.adapter = appsAdapter
 
         binding.btnCloseAllApps.setOnClickListener { closeAllAppsDrawer() }
     }
 
-    private fun setupSettingsPanel() {
+    private fun populateThemeChipGroup(group: com.google.android.material.chip.ChipGroup) {
         CarHudTheme.entries.forEach { theme ->
             val chip = Chip(this).apply {
                 id = View.generateViewId()
-                text = theme.label
+                text = getString(theme.labelRes)
                 tag = theme
                 isCheckable = true
                 setEnsureMinTouchTargetSize(false)
             }
-            binding.chipGroupHudTheme.addView(chip)
+            group.addView(chip)
         }
+    }
+
+    private fun setupSettingsPanel() {
+        populateThemeChipGroup(binding.chipGroupHudTheme)
+        populateThemeChipGroup(binding.chipGroupDayTheme)
+        populateThemeChipGroup(binding.chipGroupNightTheme)
 
         EqStyle.entries.forEach { eq ->
             val chip = Chip(this).apply {
                 id = View.generateViewId()
-                text = eq.label
+                text = getString(eq.labelRes)
                 tag = eq
                 isCheckable = true
                 setEnsureMinTouchTargetSize(false)
@@ -374,7 +477,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         EqColorMode.entries.forEach { mode ->
             val chip = Chip(this).apply {
                 id = View.generateViewId()
-                text = mode.label
+                text = getString(mode.labelRes)
                 tag = mode
                 isCheckable = true
                 setEnsureMinTouchTargetSize(false)
@@ -382,26 +485,128 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupEqColor.addView(chip)
         }
 
+        // Speed Limit Presets (km/h) + Custom
+        val speedPresets = listOf(0, 60, 80, 100, 120, 140)
+        speedPresets.forEach { limit ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = if (limit == 0) getString(R.string.speed_limit_off) else limit.toString()
+                tag = limit
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupSpeedLimit.addView(chip)
+        }
+        speedLimitCustomChip = Chip(this).apply {
+            id = View.generateViewId()
+            text = getString(R.string.speed_limit_custom)
+            tag = -1
+            isCheckable = true
+            setEnsureMinTouchTargetSize(false)
+            setOnClickListener {
+                if (!suppressSettingsListeners) {
+                    showCustomSpeedLimitDialog()
+                }
+            }
+        }
+        binding.chipGroupSpeedLimit.addView(speedLimitCustomChip)
+
+        // Night Dimmer presets
+        NightDimmerLevel.entries.forEach { level ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(level.labelRes)
+                tag = level
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupDimmer.addView(chip)
+        }
+
+        // Language chips (TH / EN)
+        listOf("th" to R.string.lang_th, "en" to R.string.lang_en).forEach { (tagCode, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = tagCode
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupLanguage.addView(chip)
+        }
+
+        // Time format chips (24h / 12h)
+        listOf(true to R.string.time_24h, false to R.string.time_12h).forEach { (is24h, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = is24h
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupTimeFormat.addView(chip)
+        }
+
+        // Temperature unit chips (°C / °F)
+        listOf(false to R.string.temp_c, true to R.string.temp_f).forEach { (isF, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = isF
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupTempUnit.addView(chip)
+        }
+
+        // Listeners
         binding.chipGroupHudTheme.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
             val chip = group.findViewById<Chip>(checkedIds.first())
             val selected = chip?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
+            if (prefs.autoDayNightTheme) {
+                prefs.autoDayNightTheme = false
+                suppressSettingsListeners = true
+                binding.switchAutoDayNight.isChecked = false
+                binding.layoutDayNightPickers.visibility = View.GONE
+                suppressSettingsListeners = false
+                Toast.makeText(this, R.string.settings_auto_theme_disabled_toast, Toast.LENGTH_SHORT).show()
+            }
             prefs.theme = selected
+            applyCurrentTheme()
+        }
+
+        binding.switchAutoDayNight.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.autoDayNightTheme = checked
+            binding.layoutDayNightPickers.visibility = if (checked) View.VISIBLE else View.GONE
+            applyCurrentTheme()
+        }
+
+        binding.chipGroupDayTheme.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
+            prefs.dayTheme = selected
+            applyCurrentTheme()
+        }
+
+        binding.chipGroupNightTheme.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
+            prefs.nightTheme = selected
             applyCurrentTheme()
         }
 
         binding.chipGroupEqStyle.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val chip = group.findViewById<Chip>(checkedIds.first())
-            val selected = chip?.tag as? EqStyle ?: return@setOnCheckedStateChangeListener
+            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? EqStyle ?: return@setOnCheckedStateChangeListener
             prefs.eqStyle = selected
             binding.audioSpectrum.setEqStyle(selected)
         }
 
         binding.chipGroupEqColor.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val chip = group.findViewById<Chip>(checkedIds.first())
-            val selected = chip?.tag as? EqColorMode ?: return@setOnCheckedStateChangeListener
+            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? EqColorMode ?: return@setOnCheckedStateChangeListener
             prefs.eqColorMode = selected
             binding.audioSpectrum.setEqColorMode(selected)
         }
@@ -423,9 +628,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         binding.switchAmbientFlow.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            if (suppressSettingsListeners) return@setOnCheckedStateChangeListener
             prefs.ambientBorderFlow = checked
             applyCurrentTheme()
+        }
+
+        binding.switchStartupSweep.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.startupSweepEnabled = checked
+        }
+
+        binding.switchHudMirror.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.hudMirrorEnabled = checked
+            applyHudMirror()
         }
 
         binding.sliderRainSpeed.addOnChangeListener { _, value, fromUser ->
@@ -434,6 +650,47 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             prefs.rainSpeed = speed
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", speed)
             applyCurrentTheme()
+        }
+
+        binding.chipGroupSpeedLimit.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val tagVal = group.findViewById<Chip>(checkedIds.first())?.tag as? Int ?: return@setOnCheckedStateChangeListener
+            if (tagVal >= 0) {
+                prefs.speedLimitKmh = tagVal
+                speedLimitCustomChip?.text = getString(R.string.speed_limit_custom)
+                evaluateSpeedLimitAlert()
+            }
+        }
+
+        binding.chipGroupDimmer.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val level = group.findViewById<Chip>(checkedIds.first())?.tag as? NightDimmerLevel
+                ?: return@setOnCheckedStateChangeListener
+            prefs.nightDimmer = level
+            applyNightDimmer()
+        }
+
+        binding.chipGroupLanguage.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val langTag = group.findViewById<Chip>(checkedIds.first())?.tag as? String ?: return@setOnCheckedStateChangeListener
+            val currentTag = getActiveLanguageCode()
+            if (currentTag != langTag) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(langTag))
+            }
+        }
+
+        binding.chipGroupTimeFormat.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val is24h = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean ?: return@setOnCheckedStateChangeListener
+            prefs.timeFormat24h = is24h
+            updateClockViews()
+        }
+
+        binding.chipGroupTempUnit.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val isF = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean ?: return@setOnCheckedStateChangeListener
+            prefs.tempUnitFahrenheit = isF
+            loadCachedWeather()
         }
 
         binding.btnPickDock0.setOnClickListener {
@@ -477,17 +734,49 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             openDefaultHomeChooser()
         }
         binding.btnViewCrashLog.setOnClickListener {
-            val log = CarLauncherApp.getLastCrashLog(this) ?: "ไม่มีประวัติ Error"
+            val log = CarLauncherApp.getLastCrashLog(this) ?: getString(R.string.crash_log_empty)
             AlertDialog.Builder(this)
-                .setTitle("ประวัติ Error ล่าสุด")
+                .setTitle(R.string.crash_log_title)
                 .setMessage(log)
-                .setPositiveButton("ปิด", null)
-                .setNegativeButton("ล้างประวัติ") { _, _ ->
+                .setPositiveButton(R.string.btn_close, null)
+                .setNegativeButton(R.string.crash_log_clear) { _, _ ->
                     CarLauncherApp.clearCrashLog(this)
                     binding.btnViewCrashLog.visibility = View.GONE
                 }
                 .show()
         }
+    }
+
+    private fun showCustomSpeedLimitDialog() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = getString(R.string.speed_limit_dialog_hint)
+            if (prefs.speedLimitKmh > 0) {
+                setText(prefs.speedLimitKmh.toString())
+                setSelection(text.length)
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.speed_limit_dialog_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val raw = input.text?.toString()?.trim()?.toIntOrNull()
+                if (raw == null || (raw != 0 && (raw < 20 || raw > 220))) {
+                    Toast.makeText(this, R.string.speed_limit_invalid, Toast.LENGTH_SHORT).show()
+                    syncSpeedLimitChips()
+                } else {
+                    prefs.speedLimitKmh = raw
+                    syncSpeedLimitChips()
+                    evaluateSpeedLimitAlert()
+                }
+            }
+            .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                syncSpeedLimitChips()
+            }
+            .setOnCancelListener {
+                syncSpeedLimitChips()
+            }
+            .show()
     }
 
     private fun setupControls() {
@@ -504,8 +793,25 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.boxMaxSpeed.setOnClickListener {
             maxSpeedKmh = 0f
-            binding.tvMaxSpeed.text = "0 km/h"
-            Toast.makeText(this, "รีเซ็ตความเร็วสูงสุดแล้ว", Toast.LENGTH_SHORT).show()
+            binding.tvMaxSpeed.text = getString(R.string.max_speed_value, 0)
+            Toast.makeText(this, R.string.max_speed_reset_toast, Toast.LENGTH_SHORT).show()
+        }
+
+        binding.layoutTripBar.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.trip_reset_title)
+                .setMessage(R.string.trip_reset_message)
+                .setPositiveButton(R.string.trip_reset_confirm) { _, _ ->
+                    tripDistanceMeters = 0.0
+                    tripMovingTimeMs = 0L
+                    lastTripLocation = null
+                    lastTripElapsedMs = 0L
+                    prefs.resetTripState()
+                    renderTripStats()
+                    Toast.makeText(this, R.string.trip_reset_done, Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show()
         }
 
         binding.cardWeather.setOnClickListener {
@@ -518,7 +824,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     renderWeather(snap)
                 }
             } else {
-                Toast.makeText(this, "กำลังรอสัญญาณ GPS เพื่อดึงสภาพอากาศ", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.weather_wait_gps, Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -540,12 +846,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.btnQuickYtMusic.setOnClickListener {
             val pkg = prefs.getDockPackage(1, "com.google.android.apps.youtube.music")
-            launchPackage(pkg, "YT Music")
+            launchPackage(pkg, getString(R.string.dock_yt_music))
         }
         binding.btnQuickAltPlayer.setOnClickListener {
             val customPkg = prefs.getDockPackage(3, "")
             if (customPkg.isNotEmpty()) {
-                launchPackage(customPkg, "เครื่องเล่นเพลง")
+                launchPackage(customPkg, getString(R.string.media_music_app_fallback))
             } else {
                 openAllAppsDrawer(forDockSlot = 3)
             }
@@ -577,42 +883,63 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
+    private fun checkChipByTag(group: com.google.android.material.chip.ChipGroup, targetTag: Any) {
+        for (i in 0 until group.childCount) {
+            val chip = group.getChildAt(i) as? Chip
+            if (chip?.tag == targetTag) {
+                group.check(chip.id)
+                return
+            }
+        }
+    }
+
+    private fun syncSpeedLimitChips() {
+        val prev = suppressSettingsListeners
+        suppressSettingsListeners = true
+        try {
+            val limit = prefs.speedLimitKmh
+            val presets = setOf(0, 60, 80, 100, 120, 140)
+            if (limit in presets) {
+                speedLimitCustomChip?.text = getString(R.string.speed_limit_custom)
+                checkChipByTag(binding.chipGroupSpeedLimit, limit)
+            } else {
+                speedLimitCustomChip?.let {
+                    it.text = getString(R.string.speed_limit_custom_fmt, limit)
+                    binding.chipGroupSpeedLimit.check(it.id)
+                }
+            }
+        } finally {
+            suppressSettingsListeners = prev
+        }
+    }
+
     private fun syncSettingsUi() {
         suppressSettingsListeners = true
         try {
-            val theme = prefs.theme
-            for (i in 0 until binding.chipGroupHudTheme.childCount) {
-                val chip = binding.chipGroupHudTheme.getChildAt(i) as? Chip
-                if (chip?.tag == theme) {
-                    binding.chipGroupHudTheme.check(chip.id)
-                    break
-                }
-            }
+            checkChipByTag(binding.chipGroupHudTheme, prefs.theme)
+            binding.switchAutoDayNight.isChecked = prefs.autoDayNightTheme
+            binding.layoutDayNightPickers.visibility = if (prefs.autoDayNightTheme) View.VISIBLE else View.GONE
+            checkChipByTag(binding.chipGroupDayTheme, prefs.dayTheme)
+            checkChipByTag(binding.chipGroupNightTheme, prefs.nightTheme)
 
-            val eq = prefs.eqStyle
-            for (i in 0 until binding.chipGroupEqStyle.childCount) {
-                val chip = binding.chipGroupEqStyle.getChildAt(i) as? Chip
-                if (chip?.tag == eq) {
-                    binding.chipGroupEqStyle.check(chip.id)
-                    break
-                }
-            }
-
-            val eqCol = prefs.eqColorMode
-            for (i in 0 until binding.chipGroupEqColor.childCount) {
-                val chip = binding.chipGroupEqColor.getChildAt(i) as? Chip
-                if (chip?.tag == eqCol) {
-                    binding.chipGroupEqColor.check(chip.id)
-                    break
-                }
-            }
+            checkChipByTag(binding.chipGroupEqStyle, prefs.eqStyle)
+            checkChipByTag(binding.chipGroupEqColor, prefs.eqColorMode)
 
             binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
             binding.switchAmbientFlow.isChecked = prefs.ambientBorderFlow
+            binding.switchStartupSweep.isChecked = prefs.startupSweepEnabled
+            binding.switchHudMirror.isChecked = prefs.hudMirrorEnabled
+
             val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
             binding.sliderRainSpeed.value = step.toFloat()
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
+
+            checkChipByTag(binding.chipGroupDimmer, prefs.nightDimmer)
+            checkChipByTag(binding.chipGroupLanguage, getActiveLanguageCode())
+            checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
+            checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
+
             val appVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageManager.getPackageInfo(packageName, 0).longVersionCode
             } else {
@@ -628,10 +955,39 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         } finally {
             suppressSettingsListeners = false
         }
+        syncSpeedLimitChips()
+    }
+
+    private fun resolveActiveTheme(): CarHudTheme {
+        return if (prefs.autoDayNightTheme) {
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            if (hour in 6 until 18) prefs.dayTheme else prefs.nightTheme
+        } else {
+            prefs.theme
+        }
+    }
+
+    private fun checkAutoDayNightTheme() {
+        if (!prefs.autoDayNightTheme) return
+        val expected = resolveActiveTheme()
+        if (expected != currentTheme) {
+            applyCurrentTheme()
+        }
+    }
+
+    private fun applyNightDimmer() {
+        binding.dimmerOverlay.alpha = prefs.nightDimmer.overlayAlpha
+    }
+
+    private fun applyHudMirror() {
+        val c = binding.hudMirrorContainer
+        c.pivotX = c.width * 0.5f
+        c.pivotY = c.height * 0.5f
+        c.scaleX = if (prefs.hudMirrorEnabled) -1f else 1f
     }
 
     private fun applyCurrentTheme() {
-        currentTheme = prefs.theme
+        currentTheme = resolveActiveTheme()
         val primary = currentTheme.primaryColor
         val softPrimary = ColorUtils.setAlphaComponent(primary, 90)
         val strokeColorList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 130))
@@ -663,7 +1019,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvAppsDrawerTitle.setTextColor(primary)
         binding.cardSettingsDialog.strokeColor = primary
 
-        // Play/Pause filled button + all outlined controls sync with theme
         binding.btnMediaPlayPause.backgroundTintList = primaryColorList
         binding.btnMediaPlayPause.iconTint = ColorStateList.valueOf(Color.rgb(4, 18, 8))
         binding.btnChooseDefaultHome.backgroundTintList = primaryColorList
@@ -688,22 +1043,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             styleOutlinedButton(btn, primary, strokeColorList)
         }
 
-        // Slider & Switch tint sync
+        // Slider & all Switches tint sync
         binding.sliderRainSpeed.thumbTintList = primaryColorList
         binding.sliderRainSpeed.trackActiveTintList = primaryColorList
         binding.sliderRainSpeed.trackInactiveTintList = ColorStateList.valueOf(softPrimary)
-        binding.switchMatrixRain.thumbTintList = primaryColorList
-        binding.switchMatrixRain.trackTintList = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
-        )
-        binding.switchAmbientFlow.thumbTintList = primaryColorList
-        binding.switchAmbientFlow.trackTintList = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
-        )
 
-        // All 5 bottom dock buttons get synchronized Ambient Light border flow with sequential phase offset
+        val switches = listOf(
+            binding.switchAutoDayNight,
+            binding.switchMatrixRain,
+            binding.switchAmbientFlow,
+            binding.switchStartupSweep,
+            binding.switchHudMirror
+        )
+        switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
+
         val dockViews = listOf(
             binding.dockBtn0,
             binding.dockBtn1,
@@ -714,12 +1067,58 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         dockViews.forEachIndexed { idx, view ->
             view.setTheme(currentTheme, ambient, idx * 40f)
         }
+
+        syncHudEffectsTicker()
+    }
+
+    private fun styleSwitch(sw: MaterialSwitch, thumbTint: ColorStateList, softPrimary: Int) {
+        sw.thumbTintList = thumbTint
+        sw.trackTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
+        )
     }
 
     private fun styleOutlinedButton(btn: MaterialButton, primary: Int, stroke: ColorStateList) {
         btn.strokeColor = stroke
         btn.iconTint = ColorStateList.valueOf(primary)
         btn.setTextColor(Color.rgb(232, 245, 236))
+    }
+
+    private fun evaluateSpeedLimitAlert() {
+        val limit = prefs.speedLimitKmh
+        val over = limit > 0 && currentCleanSpeedKmh > limit
+        if (over != isOverSpeed) {
+            isOverSpeed = over
+            if (!over) {
+                binding.cardSpeed.setAlertState(false, 0f)
+                binding.speedGauge.setOverSpeedAlert(false, 0f)
+            }
+            syncHudEffectsTicker()
+        }
+    }
+
+    private fun renderTripStats() {
+        val km = tripDistanceMeters / 1000.0
+        val avgKmh = if (tripMovingTimeMs >= 3000L) {
+            ((tripDistanceMeters / (tripMovingTimeMs / 1000.0)) * 3.6).roundToInt()
+        } else {
+            0
+        }
+        val totalSec = (tripMovingTimeMs / 1000L).toInt().coerceAtLeast(0)
+        val hours = totalSec / 3600
+        val mins = (totalSec % 3600) / 60
+        val secs = totalSec % 60
+        val timeText = if (hours > 0) {
+            String.format(Locale.US, "%d:%02d:%02d", hours, mins, secs)
+        } else {
+            String.format(Locale.US, "%02d:%02d", mins, secs)
+        }
+
+        val distStr = String.format(Locale.US, "%.1f", km)
+        binding.tvTripDist.text = "${getString(R.string.trip_label)} $distStr km"
+        binding.tvTripAvg.text = "${getString(R.string.trip_avg_label)} $avgKmh km/h"
+        binding.tvTripTime.text = "${getString(R.string.trip_time_label)} $timeText"
     }
 
     private fun refreshDockSlots() {
@@ -739,11 +1138,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 val appLabel = pm.getApplicationLabel(appInfo).toString()
                 iconView.setImageDrawable(pm.getApplicationIcon(appInfo))
                 labelView.text = appLabel
-                settingsPickLabels[idx].text = "ปุ่ม ${idx + 1}: $appLabel"
+                settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
             } catch (_: Exception) {
                 iconView.setImageResource(android.R.drawable.sym_def_app_icon)
                 labelView.text = def.fallbackLabel
-                settingsPickLabels[idx].text = "ปุ่ม ${idx + 1}: ${def.fallbackLabel}"
+                settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
             }
         }
 
@@ -753,19 +1152,19 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 val appInfo = pm.getApplicationInfo(altPkg, 0)
                 binding.btnQuickAltPlayer.text = pm.getApplicationLabel(appInfo).toString()
             } catch (_: Exception) {
-                binding.btnQuickAltPlayer.text = "แอปเพลง"
+                binding.btnQuickAltPlayer.text = getString(R.string.media_music_app_fallback)
             }
         } else {
-            binding.btnQuickAltPlayer.text = "แอปเพลง"
+            binding.btnQuickAltPlayer.text = getString(R.string.media_music_app_fallback)
         }
     }
 
     private fun openAllAppsDrawer(forDockSlot: Int?) {
         editingDockSlot = forDockSlot
         binding.tvAppsDrawerTitle.text = when (forDockSlot) {
-            0, 1, 2 -> "เลือกแอปสำหรับปุ่มลัด Dock #${forDockSlot + 1}"
-            3 -> "เลือกแอปวิทยุ / เครื่องเล่นเพลงประจำรถ"
-            else -> "แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)"
+            0, 1, 2 -> getString(R.string.apps_title_dock, forDockSlot + 1)
+            3 -> getString(R.string.apps_title_alt_player)
+            else -> getString(R.string.apps_title_all)
         }
         appsAdapter.submitList(loadInstalledLaunchableApps())
         binding.overlayAllApps.visibility = View.VISIBLE
@@ -803,7 +1202,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         } else {
             Toast.makeText(
                 this,
-                "ไม่พบแอป $label ในเครื่อง (กดค้างปุ่มเพื่อเลือกแอปอื่นได้ค่ะ)",
+                getString(R.string.app_not_found_hint, label),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -813,7 +1212,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         try {
             startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-            Toast.makeText(this, "ไม่สามารถเปิดหน้าตั้งค่าระบบได้", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.settings_cannot_open_android, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -825,27 +1224,50 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 addCategory(Intent.CATEGORY_HOME)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
-            startActivity(Intent.createChooser(selector, "เลือกหน้าจอหลัก (Home Launcher)"))
+            startActivity(Intent.createChooser(selector, getString(R.string.settings_choose_home_title)))
         }
+    }
+
+    private fun getActiveLanguageCode(): String {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val lang = if (!appLocales.isEmpty) {
+            appLocales[0]?.language
+        } else {
+            val configLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                resources.configuration.locales[0]
+            } else {
+                @Suppress("DEPRECATION")
+                resources.configuration.locale
+            }
+            configLocale?.language
+        }
+        return if (lang == "th") "th" else "en"
     }
 
     private fun updateClockViews() {
         val now = Calendar.getInstance()
-        val hm = SimpleDateFormat("HH:mm", Locale.US).format(now.time)
-        val sec = SimpleDateFormat(":ss", Locale.US).format(now.time)
-        binding.tvMainClock.text = hm
-        binding.tvMainSeconds.text = sec
+        val is24h = prefs.timeFormat24h
+        val hmPattern = if (is24h) "HH:mm" else "h:mm"
+        val secPattern = if (is24h) ":ss" else ":ss a"
 
-        val thaiDays = arrayOf("อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์")
-        val thaiMonths = arrayOf(
-            "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-            "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-        )
-        val dayName = thaiDays[now.get(Calendar.DAY_OF_WEEK) - 1]
-        val dayNum = now.get(Calendar.DAY_OF_MONTH)
-        val monthName = thaiMonths[now.get(Calendar.MONTH)]
-        val buddhistYear = now.get(Calendar.YEAR) + 543
-        binding.tvMainDate.text = "$dayName $dayNum $monthName $buddhistYear"
+        binding.tvMainClock.text = SimpleDateFormat(hmPattern, Locale.US).format(now.time)
+        binding.tvMainSeconds.text = SimpleDateFormat(secPattern, Locale.US).format(now.time)
+
+        if (getActiveLanguageCode() == "th") {
+            val thaiDays = arrayOf("อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์")
+            val thaiMonths = arrayOf(
+                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+            )
+            val dayName = thaiDays[now.get(Calendar.DAY_OF_WEEK) - 1]
+            val dayNum = now.get(Calendar.DAY_OF_MONTH)
+            val monthName = thaiMonths[now.get(Calendar.MONTH)]
+            val buddhistYear = now.get(Calendar.YEAR) + 543
+            binding.tvMainDate.text = "$dayName $dayNum $monthName $buddhistYear"
+        } else {
+            val enFmt = SimpleDateFormat("EEEE, MMM d, yyyy", Locale.ENGLISH)
+            binding.tvMainDate.text = enFmt.format(now.time)
+        }
     }
 
     private fun scheduleAsyncStatusRefresh() {
@@ -870,17 +1292,17 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun readNetworkStatus(): Pair<Boolean, String> {
         return try {
-            val cm = connectivityManager ?: return false to "OFFLINE"
-            val network = cm.activeNetwork ?: return false to "OFFLINE"
-            val caps = cm.getNetworkCapabilities(network) ?: return false to "OFFLINE"
+            val cm = connectivityManager ?: return false to getString(R.string.net_offline)
+            val network = cm.activeNetwork ?: return false to getString(R.string.net_offline)
+            val caps = cm.getNetworkCapabilities(network) ?: return false to getString(R.string.net_offline)
             when {
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> true to "Wi-Fi"
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> false to "4G/5G"
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true to "LAN"
-                else -> true to "ONLINE"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> true to getString(R.string.net_wifi)
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> false to getString(R.string.net_cellular)
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true to getString(R.string.net_lan)
+                else -> true to getString(R.string.net_online)
             }
         } catch (_: Exception) {
-            false to "OFFLINE"
+            false to getString(R.string.net_offline)
         }
     }
 
@@ -893,37 +1315,38 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun renderConnectivity(netStatus: Pair<Boolean, String>, btOn: Boolean) {
-        val (isWifiOrOnline, label) = netStatus
+        val (_, label) = netStatus
         val primary = currentTheme.primaryColor
         val muted = Color.rgb(142, 169, 152)
+        val offlineLabel = getString(R.string.net_offline)
+        val cellularLabel = getString(R.string.net_cellular)
 
         binding.ivNetIcon.setImageResource(
-            if (label == "4G/5G") R.drawable.ic_cellular else R.drawable.ic_wifi
+            if (label == cellularLabel) R.drawable.ic_cellular else R.drawable.ic_wifi
         )
         binding.tvNetStatus.text = label
-        val netColor = if (label == "OFFLINE") muted else primary
+        val netColor = if (label == offlineLabel) muted else primary
         binding.ivNetIcon.setColorFilter(netColor)
-        binding.tvNetStatus.setTextColor(if (label == "OFFLINE") muted else Color.rgb(236, 249, 240))
+        binding.tvNetStatus.setTextColor(if (label == offlineLabel) muted else Color.rgb(236, 249, 240))
 
-        binding.tvBtStatus.text = if (btOn) "BT ON" else "BT OFF"
+        binding.tvBtStatus.text = getString(if (btOn) R.string.bt_on else R.string.bt_off)
         binding.ivBtIcon.setColorFilter(if (btOn) primary else muted)
         binding.tvBtStatus.setTextColor(if (btOn) Color.rgb(236, 249, 240) else muted)
     }
 
     private fun renderMediaState(state: NowPlayingState) {
         binding.audioSpectrum.setPlaying(state.isPlaying)
-        binding.tvMediaSource.text = state.sourceApp.ifEmpty { "MEDIA" }.uppercase(Locale.US)
+        binding.tvMediaSource.text = state.sourceApp
+            .ifEmpty { getString(R.string.media_source_idle) }
+            .uppercase(Locale.US)
         binding.tvMediaTitle.text = state.title
         binding.tvMediaArtist.text = state.artist
         binding.btnMediaPlayPause.setIconResource(
             if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
         )
 
-        if (state.supportsMetadata && !state.hasAccess) {
-            binding.btnMediaPermHint.visibility = View.VISIBLE
-        } else {
-            binding.btnMediaPermHint.visibility = View.GONE
-        }
+        binding.btnMediaPermHint.visibility =
+            if (state.supportsMetadata && !state.hasAccess) View.VISIBLE else View.GONE
     }
 
     private fun loadCachedWeather() {
@@ -932,15 +1355,33 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun renderWeather(snap: LauncherPrefs.WeatherSnapshot) {
         val compactPlace = snap.placeName
+            .ifEmpty { getString(R.string.weather_place_fallback) }
             .replace("อำเภอ", "อ.")
             .replace("จังหวัด", "จ.")
             .replace("  ", " ")
             .trim()
         binding.tvWeatherEmoji.text = snap.iconEmoji
         binding.tvWeatherPlace.text = compactPlace
-        binding.tvWeatherCondition.text = snap.conditionText
-        binding.tvWeatherDetails.text = "ชื้น ${snap.humidity}% • ลม ${snap.windKmh} km/h • รู้สึก ${snap.feelsLikeC}°"
-        binding.tvWeatherTemp.text = "${snap.tempC}°C"
+
+        val condText = if (snap.wmoCode >= 0) {
+            WeatherFetcher.mapWmoToText(this, snap.wmoCode)
+        } else {
+            snap.conditionText.ifEmpty { getString(R.string.wmo_normal) }
+        }
+        binding.tvWeatherCondition.text = condText
+
+        val useF = prefs.tempUnitFahrenheit
+        val tempDisplay = if (useF) ((snap.tempC * 9f / 5f) + 32f).roundToInt() else snap.tempC
+        val feelsDisplay = if (useF) ((snap.feelsLikeC * 9f / 5f) + 32f).roundToInt() else snap.feelsLikeC
+        val unitLabel = if (useF) "°F" else "°C"
+
+        binding.tvWeatherDetails.text = getString(
+            R.string.weather_details_fmt,
+            snap.humidity,
+            snap.windKmh,
+            feelsDisplay
+        )
+        binding.tvWeatherTemp.text = "$tempDisplay$unitLabel"
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -1055,15 +1496,21 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         val speedKmh = if (location.hasSpeed()) (location.speed * 3.6f) else 0f
         val cleanSpeed = if (speedKmh < 1.5f) 0f else speedKmh
+        currentCleanSpeedKmh = cleanSpeed
+
         binding.speedGauge.setSpeedKmh(cleanSpeed)
+        evaluateSpeedLimitAlert()
 
         if (cleanSpeed > maxSpeedKmh) {
             maxSpeedKmh = cleanSpeed
-            binding.tvMaxSpeed.text = "${maxSpeedKmh.roundToInt()} km/h"
+            binding.tvMaxSpeed.text = getString(R.string.max_speed_value, maxSpeedKmh.roundToInt())
         }
 
+        // Trip Computer accumulation: strict GPS noise filtering
+        updateTripFromLocation(location, cleanSpeed)
+
         if (location.hasAltitude()) {
-            binding.tvAltitude.text = "${location.altitude.roundToInt()} m"
+            binding.tvAltitude.text = getString(R.string.altitude_value, location.altitude.roundToInt())
         }
 
         if (location.hasBearing() && cleanSpeed >= 2.5f) {
@@ -1079,6 +1526,43 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 renderWeather(snap)
             }
         }
+    }
+
+    private fun updateTripFromLocation(location: Location, cleanSpeedKmh: Float) {
+        val isAccurate = !location.hasAccuracy() || location.accuracy <= 35f
+        val isGpsMoving = cleanSpeedKmh >= 3.0f && isAccurate &&
+            (location.provider == LocationManager.GPS_PROVIDER || location.hasSpeed())
+
+        if (!isGpsMoving) {
+            // Break segment cleanly so static drift doesn't add phantom trip distance
+            lastTripLocation = null
+            lastTripElapsedMs = 0L
+            return
+        }
+
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val prevLoc = lastTripLocation
+        val prevElapsed = lastTripElapsedMs
+        if (prevLoc != null && prevElapsed > 0L) {
+            val dtMs = nowElapsed - prevElapsed
+            if (dtMs in 200L..15_000L) {
+                val distMeters = prevLoc.distanceTo(location)
+                val impliedKmh = (distMeters / (dtMs / 1000f)) * 3.6f
+                if (distMeters in 0.5f..500f && impliedKmh <= 260f) {
+                    tripDistanceMeters += distMeters
+                    tripMovingTimeMs += dtMs
+                    renderTripStats()
+
+                    if (nowElapsed - lastTripSaveElapsedMs >= 10_000L) {
+                        lastTripSaveElapsedMs = nowElapsed
+                        prefs.saveTripState(tripDistanceMeters, tripMovingTimeMs)
+                    }
+                }
+            }
+        }
+
+        lastTripLocation = location
+        lastTripElapsedMs = nowElapsed
     }
 
     @Deprecated("Required on older Android APIs")
@@ -1123,12 +1607,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         val idx = (((deg + 22.5f) % 360f) / 45f).toInt().coerceIn(0, 7)
         val shortDirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-        val thaiDirs = arrayOf(
-            "ทิศเหนือ", "ตะวันออกเฉียงเหนือ", "ทิศตะวันออก", "ตะวันออกเฉียงใต้",
-            "ทิศใต้", "ตะวันตกเฉียงใต้", "ทิศตะวันตก", "ตะวันตกเฉียงเหนือ"
+        val dirResIds = intArrayOf(
+            R.string.dir_n,
+            R.string.dir_ne,
+            R.string.dir_e,
+            R.string.dir_se,
+            R.string.dir_s,
+            R.string.dir_sw,
+            R.string.dir_w,
+            R.string.dir_nw
         )
         binding.tvCompassBadge.text = String.format(Locale.US, "%s %03d°", shortDirs[idx], deg.roundToInt())
-        binding.tvCompassThai.text = thaiDirs[idx]
+        binding.tvCompassThai.text = getString(dirResIds[idx])
     }
 
     private data class DockDefault(
