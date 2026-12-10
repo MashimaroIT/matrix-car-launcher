@@ -67,12 +67,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private val clockRunnable = object : Runnable {
         override fun run() {
             updateClockViews()
+            renderMediaState()
             clockHandler.postDelayed(this, 1000L)
         }
-    }
-
-    private val mediaCallback: (NowPlayingState) -> Unit = { state ->
-        runOnUiThread { renderMediaState(state) }
     }
 
     private val requestLocationPermission = registerForActivityResult(
@@ -135,7 +132,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         hideSystemBarsForCarHud()
         binding.matrixBg.start()
         clockHandler.post(clockRunnable)
-        CarMediaListenerService.addUiCallback(this, mediaCallback)
+        renderMediaState()
 
         if (hasLocationPermission()) {
             startLocationUpdates()
@@ -151,7 +148,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     override fun onPause() {
         binding.matrixBg.stop()
         clockHandler.removeCallbacks(clockRunnable)
-        CarMediaListenerService.removeUiCallback(mediaCallback)
         stopLocationUpdates()
         sensorManager?.unregisterListener(this)
         super.onPause()
@@ -229,9 +225,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 )
             )
         }
-        binding.btnGrantMedia.setOnClickListener {
-            CarMediaListenerService.openNotificationAccessSettings(this)
-        }
         binding.btnOpenAndroidSettings.setOnClickListener {
             openAndroidSettings()
         }
@@ -268,12 +261,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
         }
 
-        binding.btnMediaPermHint.setOnClickListener {
-            CarMediaListenerService.openNotificationAccessSettings(this)
+        binding.btnMediaPrev.setOnClickListener {
+            CarMediaHelper.skipPrevious(this)
+            clockHandler.postDelayed({ renderMediaState() }, 250L)
         }
-        binding.btnMediaPrev.setOnClickListener { CarMediaListenerService.skipPrevious(this) }
-        binding.btnMediaPlayPause.setOnClickListener { CarMediaListenerService.togglePlayPause(this) }
-        binding.btnMediaNext.setOnClickListener { CarMediaListenerService.skipNext(this) }
+        binding.btnMediaPlayPause.setOnClickListener {
+            CarMediaHelper.togglePlayPause(this)
+            clockHandler.postDelayed({ renderMediaState() }, 250L)
+        }
+        binding.btnMediaNext.setOnClickListener {
+            CarMediaHelper.skipNext(this)
+            clockHandler.postDelayed({ renderMediaState() }, 250L)
+        }
 
         val dockViews = listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2)
         dockViews.forEachIndexed { idx, view ->
@@ -458,20 +457,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMainDate.text = "$dayName $dayNum $monthName $buddhistYear"
     }
 
-    private fun renderMediaState(state: NowPlayingState) {
-        if (!state.hasAccess) {
-            binding.btnMediaPermHint.visibility = View.VISIBLE
-            binding.tvMediaSource.text = "MEDIA"
-            binding.tvMediaTitle.text = getString(R.string.media_idle)
-            binding.tvMediaArtist.text = "ปุ่ม ⏮ ⏯ ⏭ ยังสั่งคุมสื่อได้ทันที"
-            return
-        }
-
-        binding.btnMediaPermHint.visibility = View.GONE
-        binding.tvMediaSource.text = state.sourceApp.ifEmpty { "MEDIA" }.uppercase(Locale.US)
-        binding.tvMediaTitle.text = state.title.ifEmpty { getString(R.string.media_idle) }
-        binding.tvMediaArtist.text = state.artist.ifEmpty { "YouTube Music / Spotify" }
-        binding.btnMediaPlayPause.text = if (state.isPlaying) "⏸" else "▶"
+    private fun renderMediaState() {
+        val active = CarMediaHelper.isMusicActive(this)
+        binding.tvMediaSource.text = if (active) "PLAYING" else "MEDIA"
+        binding.tvMediaTitle.text = if (active) "กำลังเล่นเสียง / เพลงอยู่" else "พร้อมควบคุมเพลง"
+        binding.tvMediaArtist.text = "กด ⏮ ⏯ ⏭ เพื่อคุม YouTube Music / Spotify"
+        binding.btnMediaPlayPause.text = if (active) "⏸" else "▶"
     }
 
     private fun loadCachedWeather() {

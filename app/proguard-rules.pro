@@ -1,2 +1,1 @@
 -keep class com.puy.matrixcarlauncher.MainActivity { *; }
--keep class com.puy.matrixcarlauncher.CarMediaListenerService { *; }

@@ -340,21 +340,10 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:fontFamily="@font/chakra_petch_medium"
-                            android:maxLines="1"
-                            android:text="YouTube Music / Spotify"
+                            android:maxLines="2"
+                            android:text="ควบคุม YouTube Music / Spotify ด้วยปุ่มด้านล่าง"
                             android:textColor="@color/hud_text_secondary"
                             android:textSize="14sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnMediaPermHint"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/media_hint_perm"
-                            android:textSize="11sp"
-                            android:visibility="gone" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -708,16 +697,6 @@
                             android:layout_weight="1"
                             android:fontFamily="@font/chakra_petch_medium"
                             android:text="เปิดสิทธิ์ GPS" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnGrantMedia"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="สิทธิ์คุมเพลง" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOpenAndroidSettings"
