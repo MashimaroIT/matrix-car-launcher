@@ -10,7 +10,6 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.res.ResourcesCompat
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Aviation/HUD-style horizontal scrolling compass tape.
@@ -109,7 +108,7 @@ class CompassBarView @JvmOverloads constructor(
                 canvas.drawText(label, x, h * 0.44f, labelPaint)
             } else if (isMajor) {
                 labelPaint.color = Color.argb(120, 200, 220, 210)
-                canvas.drawText((norm / 10).roundToInt().toString(), x, h * 0.44f, labelPaint)
+                canvas.drawText((norm / 10).toString(), x, h * 0.44f, labelPaint)
             }
         }
 
