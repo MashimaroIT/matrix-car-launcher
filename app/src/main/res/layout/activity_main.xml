@@ -1297,6 +1297,15 @@
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCheckUpdate"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="@string/settings_btn_check_update" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnViewCrashLog"
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"

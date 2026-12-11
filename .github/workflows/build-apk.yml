@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,17 +53,60 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleSafeDebug assembleFullMediaDebug --no-daemon --stacktrace
 
-      - name: Verify APK signatures & Collect APKs
+      - name: Verify APK signatures & Generate version.json
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           APKSIGNER="${SDK_DIR}/build-tools/35.0.0/apksigner"
           mkdir -p dist-apks
           cp app/build/outputs/apk/safe/debug/app-safe-debug.apk dist-apks/app-safe-debug.apk
           cp app/build/outputs/apk/fullMedia/debug/app-fullMedia-debug.apk dist-apks/app-fullMedia-debug.apk
+
           echo "=== Verifying Safe APK Signature ==="
           "$APKSIGNER" verify --print-certs dist-apks/app-safe-debug.apk
           echo "=== Verifying FullMedia APK Signature ==="
           "$APKSIGNER" verify --print-certs dist-apks/app-fullMedia-debug.apk
+
+          VER_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/[^0-9]//g')
+          VER_NAME=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          cat <<EOF > dist-apks/version.json
+          {
+            "versionCode": ${VER_CODE},
+            "versionName": "${VER_NAME}",
+            "safeUrl": "https://github.com/${{ github.repository }}/releases/download/latest/app-safe-debug.apk",
+            "fullMediaUrl": "https://github.com/${{ github.repository }}/releases/download/latest/app-fullMedia-debug.apk"
+          }
+          EOF
+          cat dist-apks/version.json
+
+      - name: Publish OTA Release (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/[^0-9]//g')
+          VER_NAME=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Auto-built signed APKs for in-app OTA update (v${VER_NAME} / build ${VER_CODE}, commit ${SHORT_SHA})."
+
+          if gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload latest \
+              dist-apks/app-safe-debug.apk \
+              dist-apks/app-fullMedia-debug.apk \
+              dist-apks/version.json \
+              --clobber --repo "${{ github.repository }}"
+            gh release edit latest \
+              --title "Matrix Car HUD v${VER_NAME} (Latest)" \
+              --notes "$NOTES" \
+              --repo "${{ github.repository }}"
+          else
+            gh release create latest \
+              dist-apks/app-safe-debug.apk \
+              dist-apks/app-fullMedia-debug.apk \
+              dist-apks/version.json \
+              --target "${GITHUB_SHA}" \
+              --title "Matrix Car HUD v${VER_NAME} (Latest)" \
+              --notes "$NOTES" \
+              --repo "${{ github.repository }}"
+          fi
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4

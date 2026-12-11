@@ -31,6 +31,9 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +51,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.puy.matrixcarlauncher.databinding.ActivityMainBinding
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -97,6 +101,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var locationStarted = false
 
     private var speedLimitCustomChip: Chip? = null
+    private var pendingInstallApkFile: File? = null
 
     // Shared synchronized ticker (~10.5 FPS) for Ambient Flow & Speed Limit Red Pulse
     private var hudTickerRunning = false
@@ -268,6 +273,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         super.onResume()
         isResumedState = true
         hideSystemBarsForCarHud()
+        // Resume pending OTA update install right after user grants Unknown Sources permission
+        val pendingApk = pendingInstallApkFile
+        if (pendingApk != null && pendingApk.exists() && AppUpdater.canRequestPackageInstalls(this)) {
+            pendingInstallApkFile = null
+            AppUpdater.launchApkInstaller(this, pendingApk)
+        }
         // Delay GPS/sensor re-bind slightly on ACC ON so car head unit drivers settle cleanly without ANR.
         resumeActiveWork(delayHardwareMs = 1100L)
     }
@@ -730,6 +741,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnChooseDefaultHome.setOnClickListener {
             openDefaultHomeChooser()
         }
+        val (_, localVerName) = AppUpdater.getCurrentVersionInfo(this)
+        binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localVerName)
+        binding.btnCheckUpdate.setOnClickListener {
+            startCheckForUpdates()
+        }
         binding.btnViewCrashLog.setOnClickListener {
             val log = CarLauncherApp.getLastCrashLog(this) ?: getString(R.string.crash_log_empty)
             AlertDialog.Builder(this)
@@ -1026,7 +1042,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnPickDock2,
             binding.btnGrantGps,
             binding.btnGrantMedia,
-            binding.btnOpenAndroidSettings
+            binding.btnOpenAndroidSettings,
+            binding.btnCheckUpdate
         )
         outlinedButtons.forEach { btn ->
             styleOutlinedButton(btn, primary, strokeColorList)
@@ -1107,6 +1124,138 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvTripDist.text = "${getString(R.string.trip_label)} $distStr km"
         binding.tvTripAvg.text = "${getString(R.string.trip_avg_label)} $avgKmh km/h"
         binding.tvTripTime.text = "${getString(R.string.trip_time_label)} $timeText"
+    }
+
+    private fun startCheckForUpdates() {
+        val (localCode, localName) = AppUpdater.getCurrentVersionInfo(this)
+        binding.btnCheckUpdate.isEnabled = false
+        binding.btnCheckUpdate.text = getString(R.string.update_checking)
+
+        AppUpdater.checkForUpdate(
+            context = this,
+            onResult = { info ->
+                if (isFinishing || isDestroyed) return@checkForUpdate
+                binding.btnCheckUpdate.isEnabled = true
+                binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localName)
+                if (info.hasUpdate) {
+                    promptDownloadUpdate(localCode, localName, info)
+                } else {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.update_up_to_date, localName),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
+            onError = { err ->
+                if (isFinishing || isDestroyed) return@checkForUpdate
+                binding.btnCheckUpdate.isEnabled = true
+                binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localName)
+                Toast.makeText(
+                    this,
+                    getString(R.string.update_error_fmt, err),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+    }
+
+    private fun promptDownloadUpdate(
+        localCode: Long,
+        localName: String,
+        info: AppUpdater.UpdateInfo
+    ) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.update_available_title, info.remoteVersionName))
+            .setMessage(
+                getString(
+                    R.string.update_available_msg,
+                    localName,
+                    localCode,
+                    info.remoteVersionName,
+                    info.remoteVersionCode
+                )
+            )
+            .setPositiveButton(R.string.update_btn_download) { _, _ ->
+                startDownloadAndInstall(info)
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
+    private fun startDownloadAndInstall(info: AppUpdater.UpdateInfo) {
+        val pad = (resources.displayMetrics.density * 20f).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad / 2)
+        }
+        val statusText = TextView(this).apply {
+            text = getString(R.string.update_downloading_pct, info.remoteVersionName, 0)
+            textSize = 14f
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = false
+            max = 100
+            progress = 0
+            setPadding(0, pad / 2, 0, 0)
+        }
+        container.addView(statusText)
+        container.addView(progressBar)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.update_downloading_title)
+            .setView(container)
+            .setCancelable(false)
+            .create()
+        dialog.show()
+
+        AppUpdater.downloadApk(
+            context = this,
+            downloadUrl = info.downloadUrl,
+            onProgress = { pct, kb ->
+                if (isFinishing || isDestroyed) return@downloadApk
+                if (pct >= 0) {
+                    progressBar.isIndeterminate = false
+                    progressBar.progress = pct
+                    statusText.text = getString(R.string.update_downloading_pct, info.remoteVersionName, pct)
+                } else {
+                    progressBar.isIndeterminate = true
+                    statusText.text = getString(R.string.update_downloading_bytes, kb)
+                }
+            },
+            onComplete = { apkFile ->
+                if (isFinishing || isDestroyed) return@downloadApk
+                dialog.dismiss()
+                installDownloadedApk(apkFile)
+            },
+            onError = { err ->
+                if (isFinishing || isDestroyed) return@downloadApk
+                dialog.dismiss()
+                Toast.makeText(
+                    this,
+                    getString(R.string.update_error_fmt, err),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+    }
+
+    private fun installDownloadedApk(apkFile: File) {
+        if (!AppUpdater.canRequestPackageInstalls(this)) {
+            pendingInstallApkFile = apkFile
+            AlertDialog.Builder(this)
+                .setTitle(R.string.update_need_install_perm_title)
+                .setMessage(R.string.update_need_install_perm_msg)
+                .setPositiveButton(R.string.update_open_settings) { _, _ ->
+                    AppUpdater.openUnknownAppSourcesSettings(this)
+                }
+                .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                    pendingInstallApkFile = null
+                }
+                .show()
+            return
+        }
+        AppUpdater.launchApkInstaller(this, apkFile)
     }
 
     private fun refreshDockSlots() {

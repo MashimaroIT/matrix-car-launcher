@@ -149,6 +149,21 @@
     <string name="crash_log_empty">ไม่มีประวัติ Error</string>
     <string name="crash_log_clear">ล้างประวัติ</string>
 
+    <!-- In-App OTA Update -->
+    <string name="settings_btn_check_update">ตรวจสอบอัปเดตเวอร์ชันใหม่ (v%s)</string>
+    <string name="update_checking">กำลังตรวจสอบเวอร์ชันใหม่…</string>
+    <string name="update_up_to_date">ตอนนี้เป็นเวอร์ชันล่าสุดแล้วค่ะ (v%s)</string>
+    <string name="update_available_title">พบเวอร์ชันใหม่: v%s</string>
+    <string name="update_available_msg">เวอร์ชันปัจจุบัน: v%1$s (build %2$d)\nเวอร์ชันใหม่: v%3$s (build %4$d)\n\nต้องการดาวน์โหลดและอัปเดตเลยไหมคะ?</string>
+    <string name="update_btn_download">ดาวน์โหลดและอัปเดต</string>
+    <string name="update_downloading_title">กำลังดาวน์โหลดอัปเดต</string>
+    <string name="update_downloading_pct">กำลังดาวน์โหลด v%1$s… %2$d%%</string>
+    <string name="update_downloading_bytes">กำลังดาวน์โหลด… %d KB</string>
+    <string name="update_need_install_perm_title">อนุญาตการติดตั้งอัปเดต</string>
+    <string name="update_need_install_perm_msg">รอบแรกต้องกดอนุญาตให้ Matrix Car HUD ติดตั้งอัปเดต 1 ครั้ง แล้วระบบจะติดตั้งต่อให้อัตโนมัติค่ะ</string>
+    <string name="update_open_settings">ไปหน้าอนุญาต</string>
+    <string name="update_error_fmt">ตรวจสอบ/ดาวน์โหลดไม่สำเร็จ: %s</string>
+
     <!-- Theme & EQ Labels -->
     <string name="theme_matrix_green">Matrix Green</string>
     <string name="theme_cyber_cyan">Cyber Cyan</string>

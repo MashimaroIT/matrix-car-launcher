@@ -149,6 +149,21 @@
     <string name="crash_log_empty">No error history</string>
     <string name="crash_log_clear">Clear History</string>
 
+    <!-- In-App OTA Update -->
+    <string name="settings_btn_check_update">Check for App Updates (v%s)</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You are already on the latest version (v%s).</string>
+    <string name="update_available_title">Update Available: v%s</string>
+    <string name="update_available_msg">Current: v%1$s (build %2$d)\nLatest: v%3$s (build %4$d)\n\nDownload and install now?</string>
+    <string name="update_btn_download">Download &amp; Update</string>
+    <string name="update_downloading_title">Downloading Update</string>
+    <string name="update_downloading_pct">Downloading v%1$s… %2$d%%</string>
+    <string name="update_downloading_bytes">Downloading… %d KB</string>
+    <string name="update_need_install_perm_title">Allow App Install Permission</string>
+    <string name="update_need_install_perm_msg">Please allow installing updates from Matrix Car HUD once, then return to continue updating.</string>
+    <string name="update_open_settings">Open Permission</string>
+    <string name="update_error_fmt">Update check/download failed: %s</string>
+
     <!-- Theme & EQ Labels -->
     <string name="theme_matrix_green">Matrix Green</string>
     <string name="theme_cyber_cyan">Cyber Cyan</string>
