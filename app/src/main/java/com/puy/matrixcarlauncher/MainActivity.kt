@@ -57,6 +57,7 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -85,6 +86,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var maxSpeedKmh = 0f
     private var currentCleanSpeedKmh = 0f
     private var isOverSpeed = false
+
+    // GPS stationary zero-lock + smoothing filter state
+    private var isVehicleMoving = false
+    private var movingConfirmCount = 0
+    private var lastFilteredSpeedKmh = 0f
+    private var lastSpeedFixElapsedMs = 0L
+    private var pendingSpikeKmh: Float? = null
 
     // Trip computer state (real GPS filtered)
     private var tripDistanceMeters = 0.0
@@ -377,6 +385,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         prefs.saveTripState(tripDistanceMeters, tripMovingTimeMs)
         lastTripLocation = null
         lastTripElapsedMs = 0L
+
+        // Reset stationary speed filter cleanly while paused
+        isVehicleMoving = false
+        movingConfirmCount = 0
+        lastFilteredSpeedKmh = 0f
+        lastSpeedFixElapsedMs = 0L
+        pendingSpikeKmh = null
+        currentCleanSpeedKmh = 0f
+        binding.speedGauge.setSpeedKmh(0f)
 
         try {
             sensorManager?.unregisterListener(this)
@@ -1012,6 +1029,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
+        binding.ivMediaEmblem.setColorFilter(primary)
+        binding.viewMediaAccentBar.setBackgroundColor(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
         binding.ivAppsIcon.setColorFilter(primary)
         binding.tvAllAppsLabel.setTextColor(primary)
@@ -1637,26 +1656,26 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         lastLat = location.latitude
         lastLon = location.longitude
 
-        val speedKmh = if (location.hasSpeed()) (location.speed * 3.6f) else 0f
-        val cleanSpeed = if (speedKmh < 1.5f) 0f else speedKmh
-        currentCleanSpeedKmh = cleanSpeed
+        // Process speed, max speed, speed-limit alert, and trip strictly from reliable GPS fixes
+        val filteredSpeed = filterGpsSpeedKmh(location)
+        if (filteredSpeed != null) {
+            currentCleanSpeedKmh = filteredSpeed
+            binding.speedGauge.setSpeedKmh(filteredSpeed)
+            evaluateSpeedLimitAlert()
 
-        binding.speedGauge.setSpeedKmh(cleanSpeed)
-        evaluateSpeedLimitAlert()
+            if (filteredSpeed > maxSpeedKmh) {
+                maxSpeedKmh = filteredSpeed
+                binding.tvMaxSpeed.text = getString(R.string.max_speed_value, maxSpeedKmh.roundToInt())
+            }
 
-        if (cleanSpeed > maxSpeedKmh) {
-            maxSpeedKmh = cleanSpeed
-            binding.tvMaxSpeed.text = getString(R.string.max_speed_value, maxSpeedKmh.roundToInt())
+            updateTripFromLocation(location, filteredSpeed)
         }
-
-        // Trip Computer accumulation: strict GPS noise filtering
-        updateTripFromLocation(location, cleanSpeed)
 
         if (location.hasAltitude()) {
             binding.tvAltitude.text = getString(R.string.altitude_value, location.altitude.roundToInt())
         }
 
-        if (location.hasBearing() && cleanSpeed >= 2.5f) {
+        if (location.hasBearing() && currentCleanSpeedKmh >= 3.0f) {
             lastGpsBearingUpdateMs = System.currentTimeMillis()
             updateCompass(location.bearing)
         }
@@ -1669,6 +1688,64 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 renderWeather(snap)
             }
         }
+    }
+
+    /**
+     * Filters GPS speed to prevent parked drift (2–4 km/h false spikes) and wild single-tick jumps:
+     * - Ignores NETWORK_PROVIDER and poor-accuracy fixes (> 25m)
+     * - Requires >= 3.0 km/h (2 fixes) or >= 5.0 km/h to unlock from 0, but tracks down to 1.5 km/h when slowing
+     * - Rejects unconfirmed >35 km/h instantaneous GPS glitches and applies light EMA smoothing
+     */
+    private fun filterGpsSpeedKmh(location: Location): Float? {
+        val provider = location.provider ?: ""
+        if (provider.equals(LocationManager.NETWORK_PROVIDER, ignoreCase = true)) return null
+        if (location.hasAccuracy() && location.accuracy > 25f) return null
+
+        val rawKmh = if (location.hasSpeed()) (location.speed * 3.6f) else 0f
+        val nowElapsed = SystemClock.elapsedRealtime()
+
+        if (!isVehicleMoving) {
+            if (rawKmh < 3.0f) {
+                movingConfirmCount = 0
+                lastFilteredSpeedKmh = 0f
+                lastSpeedFixElapsedMs = nowElapsed
+                return 0f
+            }
+            movingConfirmCount++
+            if (rawKmh < 5.0f && movingConfirmCount < 2) {
+                lastSpeedFixElapsedMs = nowElapsed
+                return 0f
+            }
+            isVehicleMoving = true
+            pendingSpikeKmh = null
+            lastFilteredSpeedKmh = rawKmh
+            lastSpeedFixElapsedMs = nowElapsed
+            return rawKmh
+        }
+
+        if (rawKmh < 1.5f) {
+            isVehicleMoving = false
+            movingConfirmCount = 0
+            pendingSpikeKmh = null
+            lastFilteredSpeedKmh = 0f
+            lastSpeedFixElapsedMs = nowElapsed
+            return 0f
+        }
+
+        val dtMs = nowElapsed - lastSpeedFixElapsedMs
+        if (lastFilteredSpeedKmh >= 5f && dtMs in 1L..1600L && abs(rawKmh - lastFilteredSpeedKmh) > 35f) {
+            val prevSpike = pendingSpikeKmh
+            if (prevSpike == null || abs(rawKmh - prevSpike) > 15f) {
+                pendingSpikeKmh = rawKmh
+                return lastFilteredSpeedKmh
+            }
+        }
+        pendingSpikeKmh = null
+
+        val smoothed = lastFilteredSpeedKmh * 0.22f + rawKmh * 0.78f
+        lastFilteredSpeedKmh = smoothed
+        lastSpeedFixElapsedMs = nowElapsed
+        return smoothed
     }
 
     private fun updateTripFromLocation(location: Location, cleanSpeedKmh: Float) {

@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.SweepGradient
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -18,6 +19,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -36,6 +38,8 @@ class SpeedGaugeView @JvmOverloads constructor(
     private var theme = CarHudTheme.MATRIX_GREEN
     private var targetSpeedKmh = 0f
     private var displaySpeedKmh = 0f
+    private var displayedTextSpeed = 0
+    private var lastDrawMs = 0L
     private val maxSpeedKmh = 160f
 
     private var isSweeping = false
@@ -185,21 +189,36 @@ class SpeedGaugeView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
+        val nowMs = SystemClock.uptimeMillis()
+        val dt = if (lastDrawMs == 0L) 0.016f else ((nowMs - lastDrawMs) / 1000f).coerceIn(0.004f, 0.05f)
+        lastDrawMs = nowMs
+
         val shownSpeed: Float
         val fraction: Float
         if (isSweeping) {
             fraction = sweepFraction.coerceIn(0f, 1f)
             shownSpeed = fraction * maxSpeedKmh
+            displayedTextSpeed = shownSpeed.roundToInt()
         } else {
             val diff = targetSpeedKmh - displaySpeedKmh
-            if (abs(diff) > 0.25f) {
-                displaySpeedKmh += diff * 0.22f
+            if (abs(diff) > 0.08f) {
+                // Time-based glide: ~0.26s tau bridges 1 Hz GPS smoothly without stop-start jumps;
+                // drops to ~0.14s tau on sudden braking or rapid acceleration (>10 km/h change).
+                val tau = if (abs(diff) > 10f) 0.14f else 0.26f
+                val alpha = 1f - exp(-dt / tau)
+                displaySpeedKmh += diff * alpha
                 postInvalidateOnAnimation()
             } else {
                 displaySpeedKmh = targetSpeedKmh
             }
             shownSpeed = displaySpeedKmh
             fraction = (displaySpeedKmh / maxSpeedKmh).coerceIn(0f, 1f)
+
+            if (targetSpeedKmh == 0f && displaySpeedKmh < 0.4f) {
+                displayedTextSpeed = 0
+            } else if (abs(displaySpeedKmh - displayedTextSpeed) >= 0.62f) {
+                displayedTextSpeed = displaySpeedKmh.roundToInt()
+            }
         }
 
         val cx = w * 0.5f
@@ -317,7 +336,7 @@ class SpeedGaugeView @JvmOverloads constructor(
         } else {
             theme.headColor
         }
-        val speedStr = shownSpeed.roundToInt().toString()
+        val speedStr = displayedTextSpeed.toString()
         canvas.drawText(speedStr, cx, cy + speedTextPaint.textSize * 0.25f, speedTextPaint)
 
         unitTextPaint.textSize = (radius * 0.18f).coerceIn(11f, 26f)
