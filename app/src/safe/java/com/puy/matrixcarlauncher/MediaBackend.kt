@@ -31,7 +31,12 @@ object MediaBackend {
     fun openAccessSettings(@Suppress("UNUSED_PARAMETER") context: Context) = Unit
 
     fun togglePlayPause(context: Context) {
-        MediaCommon.sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        val key = if (MediaCommon.isMusicActive(context)) {
+            KeyEvent.KEYCODE_MEDIA_PAUSE
+        } else {
+            KeyEvent.KEYCODE_MEDIA_PLAY
+        }
+        MediaCommon.sendMediaKey(context, key)
     }
 
     fun skipNext(context: Context) {

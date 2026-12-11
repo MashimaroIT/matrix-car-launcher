@@ -9,11 +9,11 @@
     <dimen name="hud_card_clock_padding">16dp</dimen>
     <dimen name="hud_compass_height">32dp</dimen>
     <dimen name="hud_eq_height">94dp</dimen>
-    <dimen name="hud_media_quick_row_height">44dp</dimen>
-    <dimen name="hud_media_quick_btn_height">40dp</dimen>
-    <dimen name="hud_media_ctrl_row_height">56dp</dimen>
-    <dimen name="hud_media_ctrl_btn_height">52dp</dimen>
-    <dimen name="hud_media_play_btn_height">54dp</dimen>
+    <dimen name="hud_media_quick_row_height">48dp</dimen>
+    <dimen name="hud_media_quick_btn_height">44dp</dimen>
+    <dimen name="hud_media_ctrl_row_height">60dp</dimen>
+    <dimen name="hud_media_ctrl_btn_height">56dp</dimen>
+    <dimen name="hud_media_play_btn_height">58dp</dimen>
     <dimen name="hud_dock_height">60dp</dimen>
     <dimen name="hud_dock_gap">8dp</dimen>
     <dimen name="hud_dock_icon_size">28dp</dimen>

@@ -70,7 +70,7 @@
     <string name="media_source_idle">MEDIA</string>
     <string name="media_playing_title">กำลังเล่นเสียง / เพลงอยู่</string>
     <string name="media_ready_title">พร้อมควบคุมสื่อ</string>
-    <string name="media_safe_hint">กดปุ่ม ⏮ ⏯ ⏭ หรือเปิด YT Music ด้านล่าง</string>
+    <string name="media_safe_hint">กด ⏮ ⏯ ⏭ หรือเปิด YT Music ด้านล่าง</string>
     <string name="media_idle">ยังไม่มีเพลงที่เล่น</string>
     <string name="media_need_perm_title">ยังไม่ได้เปิดสิทธิ์อ่านชื่อเพลง</string>
     <string name="media_need_perm_hint">กดปุ่มเปิดสิทธิ์ด้านล่างเพื่อแสดงชื่อเพลง</string>

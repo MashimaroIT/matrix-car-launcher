@@ -26,7 +26,7 @@ class AudioSpectrumView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val barCount = 26
+    private val barCount = 18
     private val currentHeights = FloatArray(barCount) { 0.10f }
     private val targetHeights = FloatArray(barCount) { 0.10f }
     private val peakLevels = FloatArray(barCount) { 0.12f }
@@ -234,9 +234,9 @@ class AudioSpectrumView @JvmOverloads constructor(
                 val bottom = h - s * (segH + segGapY)
                 val top = bottom - segH
                 val alpha = if (s < litCount) {
-                    if (playing) (155 + s * 9).coerceIn(0, 255) else 75
+                    if (playing) (160 + s * 9).coerceIn(0, 255) else 75
                 } else {
-                    24
+                    11
                 }
                 barPaint.color = Color.argb(alpha, Color.red(segColor), Color.green(segColor), Color.blue(segColor))
                 rect.set(left, top, left + barW, bottom)
@@ -294,7 +294,7 @@ class AudioSpectrumView @JvmOverloads constructor(
                     canvas.drawRoundRect(rect, 1.8f, 1.8f, barPaint)
                 } else {
                     val dim = resolveColor(i, frac, isPeakCap = false)
-                    barPaint.color = Color.argb(18, Color.red(dim), Color.green(dim), Color.blue(dim))
+                    barPaint.color = Color.argb(10, Color.red(dim), Color.green(dim), Color.blue(dim))
                     rect.set(left, top, left + barW, bottom)
                     canvas.drawRoundRect(rect, 1.8f, 1.8f, barPaint)
                 }
