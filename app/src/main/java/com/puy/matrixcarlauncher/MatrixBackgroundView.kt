@@ -386,26 +386,6 @@ class MatrixBackgroundView @JvmOverloads constructor(
         bgPaint.color = Color.rgb(4, 8, 6)
         canvas.drawRect(0f, 0f, w, h, bgPaint)
 
-        // Subtle sci-fi grid behind Matrix Rain
-        gridPaint.strokeWidth = 1f
-        gridPaint.color = Color.argb(
-            18,
-            Color.red(theme.primaryColor),
-            Color.green(theme.primaryColor),
-            Color.blue(theme.primaryColor)
-        )
-        val gridStep = cellPx * 2.5f
-        var gx = gridStep
-        while (gx < w) {
-            canvas.drawLine(gx, 0f, gx, h, gridPaint)
-            gx += gridStep
-        }
-        var gy = gridStep
-        while (gy < h) {
-            canvas.drawLine(0f, gy, w, gy, gridPaint)
-            gy += gridStep
-        }
-
         if (!animEnabled || cols == 0) return
 
         val isRainbow = theme.isRainbow
