@@ -13,8 +13,10 @@ import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 
 /**
- * Sci-Fi chamfered glass container card with synchronized Ambient Light RGB border
- * and Speed Limit red pulse alert override. Driven externally to avoid per-view timers.
+ * Sci-Fi chamfered glass container card supporting:
+ * - Multi-layer Tron Neon Tube glow + white-hot core + accent brackets (zero heavy BlurMaskFilter)
+ * - Synchronized Ambient Light RGB border flow
+ * - Speed Limit red pulse alert override
  */
 class HudCardView @JvmOverloads constructor(
     context: Context,
@@ -39,6 +41,10 @@ class HudCardView @JvmOverloads constructor(
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.4f
+    }
+
+    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
     }
 
     private val cornerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -102,7 +108,7 @@ class HudCardView @JvmOverloads constructor(
         }
 
         val cut = (resources.displayMetrics.density * 14f).coerceAtMost(minOf(w, h) * 0.2f)
-        val inset = 2f
+        val inset = 3f
 
         path.reset()
         path.moveTo(inset + cut, inset)
@@ -120,6 +126,8 @@ class HudCardView @JvmOverloads constructor(
         }
         canvas.drawPath(path, fillPaint)
 
+        val bracket = cut * 1.45f
+
         if (alertActive) {
             val alertColor = ColorUtils.blendARGB(
                 Color.rgb(220, 30, 48),
@@ -136,6 +144,40 @@ class HudCardView @JvmOverloads constructor(
 
             cornerPaint.shader = null
             cornerPaint.color = alertColor
+            drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, cornerPaint)
+        } else if (theme.isTron) {
+            val p = theme.primaryColor
+            val pR = Color.red(p)
+            val pG = Color.green(p)
+            val pB = Color.blue(p)
+
+            // 1. Soft outer neon tube halo
+            borderPaint.shader = null
+            borderPaint.color = Color.argb(46, pR, pG, pB)
+            borderPaint.strokeWidth = 9.5f
+            canvas.drawPath(path, borderPaint)
+
+            // 2. Bright neon tube body
+            borderPaint.color = Color.argb(215, pR, pG, pB)
+            borderPaint.strokeWidth = 3.2f
+            canvas.drawPath(path, borderPaint)
+
+            // 3. Crisp white-hot core
+            corePaint.color = theme.headColor
+            corePaint.alpha = 235
+            corePaint.strokeWidth = 1.25f
+            canvas.drawPath(path, corePaint)
+            corePaint.alpha = 255
+
+            // Top-left bright core corner + bottom-right Tron accent corner (Amber/Cyan)
+            borderPaint.strokeWidth = 2.4f
+            cornerPaint.shader = null
+            cornerPaint.color = theme.headColor
+            corePaint.color = theme.accentColor
+            corePaint.strokeWidth = 4.5f
+            corePaint.strokeCap = Paint.Cap.SQUARE
+            drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, corePaint)
+            corePaint.strokeCap = Paint.Cap.BUTT
         } else if (theme.isRainbow) {
             ensureShader(w, h)
             val angle = if (ambientFlowEnabled) (flowAngle + phaseOffsetDeg) else phaseOffsetDeg
@@ -144,11 +186,13 @@ class HudCardView @JvmOverloads constructor(
 
             borderPaint.shader = rainbowSweepShader
             borderPaint.alpha = 155
+            borderPaint.strokeWidth = 2.4f
             canvas.drawPath(path, borderPaint)
             borderPaint.shader = null
             borderPaint.alpha = 255
 
             cornerPaint.shader = rainbowSweepShader
+            drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, cornerPaint)
         } else {
             borderPaint.shader = null
             borderPaint.color = Color.argb(
@@ -157,21 +201,33 @@ class HudCardView @JvmOverloads constructor(
                 Color.green(theme.primaryColor),
                 Color.blue(theme.primaryColor)
             )
+            borderPaint.strokeWidth = 2.4f
             canvas.drawPath(path, borderPaint)
             cornerPaint.shader = null
             cornerPaint.color = theme.primaryColor
+            drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, cornerPaint)
         }
 
-        val bracket = cut * 1.45f
-        canvas.drawLine(inset, inset + bracket, inset, inset + cut, cornerPaint)
-        canvas.drawLine(inset, inset + cut, inset + cut, inset, cornerPaint)
-        canvas.drawLine(inset + cut, inset, inset + bracket, inset, cornerPaint)
-
-        canvas.drawLine(w - inset, h - inset - bracket, w - inset, h - inset - cut, cornerPaint)
-        canvas.drawLine(w - inset, h - inset - cut, w - inset - cut, h - inset, cornerPaint)
-        canvas.drawLine(w - inset - cut, h - inset, w - inset - bracket, h - inset, cornerPaint)
         cornerPaint.shader = null
-
         super.onDraw(canvas)
+    }
+
+    private fun drawCorners(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        inset: Float,
+        cut: Float,
+        bracket: Float,
+        tlPaint: Paint,
+        brPaint: Paint
+    ) {
+        canvas.drawLine(inset, inset + bracket, inset, inset + cut, tlPaint)
+        canvas.drawLine(inset, inset + cut, inset + cut, inset, tlPaint)
+        canvas.drawLine(inset + cut, inset, inset + bracket, inset, tlPaint)
+
+        canvas.drawLine(w - inset, h - inset - bracket, w - inset, h - inset - cut, brPaint)
+        canvas.drawLine(w - inset, h - inset - cut, w - inset - cut, h - inset, brPaint)
+        canvas.drawLine(w - inset - cut, h - inset, w - inset - bracket, h - inset, brPaint)
     }
 }

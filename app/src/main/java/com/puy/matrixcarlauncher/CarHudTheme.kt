@@ -11,7 +11,9 @@ enum class CarHudTheme(
     val tailColor: Int,
     val borderColor: Int,
     val panelBgColor: Int,
-    val isRainbow: Boolean = false
+    val accentColor: Int = primaryColor,
+    val isRainbow: Boolean = false,
+    val isTron: Boolean = false
 ) {
     MATRIX_GREEN(
         id = "matrix_green",
@@ -58,6 +60,28 @@ enum class CarHudTheme(
         borderColor = Color.argb(140, 0, 229, 255),
         panelBgColor = Color.argb(198, 6, 10, 18),
         isRainbow = true
+    ),
+    TRON_LEGACY(
+        id = "tron_legacy",
+        labelRes = R.string.theme_tron_legacy,
+        primaryColor = Color.rgb(0, 240, 255),
+        headColor = Color.rgb(236, 255, 255),
+        tailColor = Color.rgb(0, 85, 125),
+        borderColor = Color.argb(195, 0, 240, 255),
+        panelBgColor = Color.argb(200, 4, 12, 22),
+        accentColor = Color.rgb(255, 122, 0),
+        isTron = true
+    ),
+    TRON_ARES(
+        id = "tron_ares",
+        labelRes = R.string.theme_tron_ares,
+        primaryColor = Color.rgb(255, 42, 75),
+        headColor = Color.rgb(255, 240, 243),
+        tailColor = Color.rgb(125, 8, 28),
+        borderColor = Color.argb(195, 255, 42, 75),
+        panelBgColor = Color.argb(200, 18, 6, 10),
+        accentColor = Color.rgb(0, 240, 255),
+        isTron = true
     );
 
     companion object {

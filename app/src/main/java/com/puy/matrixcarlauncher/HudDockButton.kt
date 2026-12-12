@@ -11,8 +11,9 @@ import android.util.AttributeSet
 import android.widget.LinearLayout
 
 /**
- * Rounded solid dark dock button with synchronized Ambient Light RGB border support.
- * Driven externally by MainActivity's single shared animation ticker for low head-unit load.
+ * Rounded solid dark dock button supporting:
+ * - Tron Neon multi-layer tube border + white-hot core + bottom light rail
+ * - Synchronized Ambient Light RGB border flow
  */
 class HudDockButton @JvmOverloads constructor(
     context: Context,
@@ -26,13 +27,18 @@ class HudDockButton @JvmOverloads constructor(
     private var phaseOffsetDeg = 0f
 
     private val rect = RectF()
+    private val density = resources.displayMetrics.density
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = Color.argb(222, 8, 16, 11)
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density * 1.4f
+        strokeWidth = density * 1.4f
+    }
+    private val neonCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
     }
 
     private var rainbowSweepShader: SweepGradient? = null
@@ -78,25 +84,54 @@ class HudDockButton @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w > 0f && h > 0f) {
-            val inset = borderPaint.strokeWidth * 0.6f
-            val corner = resources.displayMetrics.density * 14f
+            val inset = density * 2.2f
+            val corner = density * 14f
             rect.set(inset, inset, w - inset, h - inset)
 
-            bgPaint.color = if (theme.isRainbow) Color.argb(226, 7, 11, 18) else Color.argb(222, 8, 16, 11)
+            bgPaint.color = when {
+                theme.isTron -> theme.panelBgColor
+                theme.isRainbow -> Color.argb(226, 7, 11, 18)
+                else -> Color.argb(222, 8, 16, 11)
+            }
             canvas.drawRoundRect(rect, corner, corner, bgPaint)
 
-            if (theme.isRainbow) {
+            if (theme.isTron) {
+                val p = theme.primaryColor
+                val pR = Color.red(p)
+                val pG = Color.green(p)
+                val pB = Color.blue(p)
+
+                borderPaint.shader = null
+                borderPaint.color = Color.argb(52, pR, pG, pB)
+                borderPaint.strokeWidth = density * 4.0f
+                canvas.drawRoundRect(rect, corner, corner, borderPaint)
+
+                borderPaint.color = Color.argb(225, pR, pG, pB)
+                borderPaint.strokeWidth = density * 1.6f
+                canvas.drawRoundRect(rect, corner, corner, borderPaint)
+
+                neonCorePaint.color = theme.headColor
+                neonCorePaint.strokeWidth = density * 0.7f
+                canvas.drawRoundRect(rect, corner, corner, neonCorePaint)
+
+                // Signature Tron bottom accent bar
+                neonCorePaint.color = theme.accentColor
+                neonCorePaint.strokeWidth = density * 1.8f
+                canvas.drawLine(w * 0.22f, h - inset, w * 0.78f, h - inset, neonCorePaint)
+            } else if (theme.isRainbow) {
                 ensureShader(w, h)
                 val angle = if (ambientFlowEnabled) (flowAngle + phaseOffsetDeg) else phaseOffsetDeg
                 sweepMatrix.setRotate(angle, w * 0.5f, h * 0.5f)
                 rainbowSweepShader?.setLocalMatrix(sweepMatrix)
                 borderPaint.shader = rainbowSweepShader
+                borderPaint.strokeWidth = density * 1.4f
                 borderPaint.alpha = 200
                 canvas.drawRoundRect(rect, corner, corner, borderPaint)
                 borderPaint.shader = null
                 borderPaint.alpha = 255
             } else {
                 borderPaint.shader = null
+                borderPaint.strokeWidth = density * 1.4f
                 borderPaint.color = theme.borderColor
                 canvas.drawRoundRect(rect, corner, corner, borderPaint)
             }

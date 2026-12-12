@@ -125,7 +125,11 @@ class AudioSpectrumView @JvmOverloads constructor(
                 }
             }
             EqColorMode.FOLLOW_THEME -> {
-                if (isPeakCap) theme.headColor else theme.primaryColor
+                if (isPeakCap) {
+                    if (theme.isTron) theme.accentColor else theme.headColor
+                } else {
+                    theme.primaryColor
+                }
             }
         }
     }

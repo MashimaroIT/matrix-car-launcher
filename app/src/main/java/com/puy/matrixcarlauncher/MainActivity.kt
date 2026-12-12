@@ -110,6 +110,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private var speedLimitCustomChip: Chip? = null
     private var pendingInstallApkFile: File? = null
+    private var zenMode = ZenMode.NORMAL
+
+    private enum class ZenMode { NORMAL, MINIMAL, PURE }
 
     // Shared synchronized ticker (~10.5 FPS) for Ambient Flow & Speed Limit Red Pulse
     private var hudTickerRunning = false
@@ -256,6 +259,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                         binding.overlaySettings.visibility = View.GONE
                     binding.overlayAllApps.visibility == View.VISIBLE ->
                         closeAllAppsDrawer()
+                    zenMode != ZenMode.NORMAL ->
+                        setZenMode(ZenMode.NORMAL)
                     else -> Unit
                 }
             }
@@ -394,6 +399,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         pendingSpikeKmh = null
         currentCleanSpeedKmh = 0f
         binding.speedGauge.setSpeedKmh(0f)
+        binding.tvZenSpeed.text = "0"
 
         try {
             sensorManager?.unregisterListener(this)
@@ -911,6 +917,51 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.dockBtnAllApps.setOnClickListener {
             openAllAppsDrawer(forDockSlot = null)
         }
+        binding.btnZenToggle.setOnClickListener {
+            val next = when (zenMode) {
+                ZenMode.NORMAL -> ZenMode.MINIMAL
+                ZenMode.MINIMAL -> ZenMode.PURE
+                ZenMode.PURE -> ZenMode.NORMAL
+            }
+            setZenMode(next)
+        }
+        binding.zenOverlay.setOnClickListener {
+            setZenMode(ZenMode.NORMAL)
+        }
+    }
+
+    private fun setZenMode(mode: ZenMode) {
+        zenMode = mode
+        val showHud = (mode == ZenMode.NORMAL)
+        val iconRes = when (mode) {
+            ZenMode.NORMAL -> R.drawable.ic_eye
+            ZenMode.MINIMAL -> R.drawable.ic_eye_off
+            ZenMode.PURE -> R.drawable.ic_apps
+        }
+        binding.btnZenToggle.setImageResource(iconRes)
+
+        if (showHud) {
+            binding.zenOverlay.animate().cancel()
+            binding.zenOverlay.visibility = View.GONE
+            binding.layoutDashboardColumns.visibility = View.VISIBLE
+            binding.layoutBottomDock.visibility = View.VISIBLE
+            binding.layoutDashboardColumns.animate().alpha(1f).setDuration(220L).start()
+            binding.layoutBottomDock.animate().alpha(1f).setDuration(220L).start()
+        } else {
+            binding.layoutDashboardColumns.animate().alpha(0f).setDuration(220L).withEndAction {
+                if (zenMode != ZenMode.NORMAL) binding.layoutDashboardColumns.visibility = View.INVISIBLE
+            }.start()
+            binding.layoutBottomDock.animate().alpha(0f).setDuration(220L).withEndAction {
+                if (zenMode != ZenMode.NORMAL) binding.layoutBottomDock.visibility = View.INVISIBLE
+            }.start()
+
+            binding.layoutZenStats.visibility = if (mode == ZenMode.MINIMAL) View.VISIBLE else View.GONE
+            if (binding.zenOverlay.visibility != View.VISIBLE) {
+                binding.zenOverlay.alpha = 0f
+                binding.zenOverlay.visibility = View.VISIBLE
+            }
+            binding.zenOverlay.animate().alpha(1f).setDuration(220L).start()
+        }
     }
 
     private fun checkChipByTag(group: com.google.android.material.chip.ChipGroup, targetTag: Any) {
@@ -1029,6 +1080,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
+        binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
+        binding.tvZenClock.setTextColor(currentTheme.headColor)
+        binding.tvZenSpeed.setTextColor(if (currentTheme.isTron) currentTheme.accentColor else primary)
         binding.ivMediaEmblem.setColorFilter(primary)
         binding.viewMediaAccentBar.setBackgroundColor(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
@@ -1414,6 +1468,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.tvMainClock.text = SimpleDateFormat(hmPattern, Locale.US).format(now.time)
         binding.tvMainSeconds.text = SimpleDateFormat(secPattern, Locale.US).format(now.time)
+        binding.tvZenClock.text = binding.tvMainClock.text
 
         if (getActiveLanguageCode() == "th") {
             val thaiDays = arrayOf("อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์")
@@ -1661,6 +1716,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         if (filteredSpeed != null) {
             currentCleanSpeedKmh = filteredSpeed
             binding.speedGauge.setSpeedKmh(filteredSpeed)
+            binding.tvZenSpeed.text = filteredSpeed.roundToInt().toString()
             evaluateSpeedLimitAlert()
 
             if (filteredSpeed > maxSpeedKmh) {

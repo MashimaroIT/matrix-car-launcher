@@ -80,10 +80,23 @@
                     android:text="@string/bt_off"
                     android:textColor="@color/hud_text_secondary"
                     android:textSize="@dimen/hud_text_topbar" />
+
+                <ImageView
+                    android:id="@+id/btnZenToggle"
+                    android:layout_width="28dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@null"
+                    android:focusable="true"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_eye" />
             </LinearLayout>
 
             <!-- Center 3-Column Dashboard -->
             <LinearLayout
+                android:id="@+id/layoutDashboardColumns"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginVertical="@dimen/hud_section_gap"
@@ -704,6 +717,7 @@
 
             <!-- Unified Bottom Quick-Launch Dock (Unchanged clean 5 buttons) -->
             <LinearLayout
+                android:id="@+id/layoutBottomDock"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/hud_dock_height"
                 android:orientation="horizontal">
@@ -864,6 +878,68 @@
                 </com.puy.matrixcarlauncher.HudDockButton>
             </LinearLayout>
         </LinearLayout>
+
+    <!-- Collapsible Zen / Background Showcase Overlay (Below Top Bar so Eye Icon stays clickable) -->
+    <FrameLayout
+        android:id="@+id/zenOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="46dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/layoutZenStats"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="#44020810"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="14dp">
+
+            <TextView
+                android:id="@+id/tvZenClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/orbitron_bold"
+                android:text="00:00"
+                android:textColor="@color/hud_primary"
+                android:textSize="54sp" />
+
+            <TextView
+                android:id="@+id/tvZenSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="28dp"
+                android:fontFamily="@font/orbitron_bold"
+                android:text="0"
+                android:textColor="@color/hud_primary"
+                android:textSize="46sp" />
+
+            <TextView
+                android:id="@+id/tvZenUnit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/chakra_petch_bold"
+                android:text="@string/speed_unit_kmh_upper"
+                android:textColor="@color/hud_text_secondary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:fontFamily="@font/chakra_petch_medium"
+            android:text="@string/zen_restore_hint"
+            android:textColor="#78FFFFFF"
+            android:textSize="12sp" />
+    </FrameLayout>
 
     <!-- In-App Night Dimmer Overlay (Dims HUD projection only, keeps Settings/AllApps bright & ILL safe) -->
     <View

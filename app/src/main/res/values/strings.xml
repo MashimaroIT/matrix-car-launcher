@@ -108,9 +108,9 @@
     <string name="settings_section_eq_color">Equalizer Color</string>
 
     <string name="settings_section_visuals">Effects &amp; Driving Aids</string>
-    <string name="settings_switch_matrix_rain">Animated Matrix Rain Background</string>
+    <string name="settings_switch_matrix_rain">Animated Background (Matrix Rain / Tron 3D Grid)</string>
     <string name="settings_switch_ambient_flow">Ambient Light Border Flow (Rainbow RGB — Off = Smooth Static)</string>
-    <string name="settings_rain_speed_label">Matrix Rain Speed</string>
+    <string name="settings_rain_speed_label">Background Effect Speed</string>
     <string name="settings_switch_startup_sweep">Ignition Gauge Sweep on Startup / Wake</string>
 
     <string name="settings_section_speed_limit">Speed Limit Alert (km/h)</string>
@@ -170,6 +170,10 @@
     <string name="theme_gold_sport">Gold Sport</string>
     <string name="theme_crimson_red">Crimson Red</string>
     <string name="theme_rainbow_rgb">Rainbow RGB</string>
+    <string name="theme_tron_legacy">Tron Legacy</string>
+    <string name="theme_tron_ares">Tron Ares</string>
+
+    <string name="zen_restore_hint">Tap anywhere on screen to restore HUD</string>
 
     <string name="eq_style_bars">Classic Bars</string>
     <string name="eq_style_led">Segmented LED</string>

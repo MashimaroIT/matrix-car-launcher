@@ -243,6 +243,18 @@ class SpeedGaugeView @JvmOverloads constructor(
             alertPulse
         )
 
+        // Subtle Tron Identity Disc inner ring
+        if (theme.isTron && !alertActive) {
+            tickPaint.strokeWidth = 2.0f
+            tickPaint.color = Color.argb(
+                44,
+                Color.red(theme.primaryColor),
+                Color.green(theme.primaryColor),
+                Color.blue(theme.primaryColor)
+            )
+            canvas.drawCircle(cx, cy, radius * 0.72f, tickPaint)
+        }
+
         // Outer track
         canvas.drawArc(arcBounds, startAngle, totalSweep, false, trackPaint)
 
@@ -313,6 +325,25 @@ class SpeedGaugeView @JvmOverloads constructor(
                 arcPaint.shader = rainbowShader
                 canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
                 arcPaint.shader = null
+            } else if (theme.isTron) {
+                glowPaint.shader = null
+                glowPaint.color = Color.argb(
+                    82,
+                    Color.red(theme.primaryColor),
+                    Color.green(theme.primaryColor),
+                    Color.blue(theme.primaryColor)
+                )
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, glowPaint)
+
+                arcPaint.shader = null
+                arcPaint.color = theme.primaryColor
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+
+                // White-hot neon core inside the Tron speed arc
+                arcPaint.strokeWidth = (stroke * 0.32f).coerceIn(2.5f, 7f)
+                arcPaint.color = theme.headColor
+                canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
+                arcPaint.strokeWidth = stroke
             } else {
                 glowPaint.shader = null
                 glowPaint.color = Color.argb(

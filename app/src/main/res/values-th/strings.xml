@@ -108,9 +108,9 @@
     <string name="settings_section_eq_color">สีของ EQ (Equalizer Color)</string>
 
     <string name="settings_section_visuals">เอฟเฟกต์ &amp; ระบบช่วยขับขี่</string>
-    <string name="settings_switch_matrix_rain">เปิดสายฝน Matrix เคลื่อนไหวด้านหลัง</string>
+    <string name="settings_switch_matrix_rain">เปิดแอนิเมชันพื้นหลัง (Matrix Rain / Tron 3D Grid)</string>
     <string name="settings_switch_ambient_flow">วิ่งแสงขอบ Ambient Light (ธีม Rainbow RGB — ปิด = รุ้งนิ่งลื่นสุด)</string>
-    <string name="settings_rain_speed_label">ความเร็วสายฝน Matrix</string>
+    <string name="settings_rain_speed_label">ความเร็วเอฟเฟกต์พื้นหลัง</string>
     <string name="settings_switch_startup_sweep">กวาดไมล์ตอนเปิดแอป / จอตื่นจาก Sleep</string>
 
     <string name="settings_section_speed_limit">แจ้งเตือนความเร็วเกินกำหนด (km/h)</string>
@@ -170,6 +170,10 @@
     <string name="theme_gold_sport">Gold Sport</string>
     <string name="theme_crimson_red">Crimson Red</string>
     <string name="theme_rainbow_rgb">Rainbow RGB</string>
+    <string name="theme_tron_legacy">Tron Legacy</string>
+    <string name="theme_tron_ares">Tron Ares</string>
+
+    <string name="zen_restore_hint">แตะตรงไหนก็ได้บนหน้าจอ เพื่อกลับมาหน้าหลัก HUD</string>
 
     <string name="eq_style_bars">Classic Bars</string>
     <string name="eq_style_led">Segmented LED</string>
