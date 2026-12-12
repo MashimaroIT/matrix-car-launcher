@@ -1312,7 +1312,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/chakra_petch_medium"
                             android:text="@string/settings_auto_zen_mode_label"
-                            android:textColor="@color/hud_text_muted"
+                            android:textColor="@color/hud_text_secondary"
                             android:textSize="13sp" />
 
                         <com.google.android.material.chip.ChipGroup
