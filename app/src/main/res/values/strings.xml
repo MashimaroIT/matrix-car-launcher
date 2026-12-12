@@ -175,6 +175,18 @@
 
     <string name="zen_restore_hint">Tap anywhere on screen to restore HUD</string>
 
+    <string name="settings_section_auto_zen">Auto Screensaver (When No Media Playing)</string>
+    <string name="auto_zen_off">Off</string>
+    <string name="auto_zen_15s">15s</string>
+    <string name="auto_zen_30s">30s</string>
+    <string name="auto_zen_1m">1m</string>
+    <string name="auto_zen_2m">2m</string>
+    <string name="auto_zen_5m">5m</string>
+    <string name="settings_auto_zen_mode_label">Screensaver Style</string>
+    <string name="auto_zen_mode_minimal">Time + Speed (Minimal)</string>
+    <string name="auto_zen_mode_pure">Background Only (Pure)</string>
+    <string name="settings_switch_auto_zen_wake">Auto-restore dashboard when music starts playing</string>
+
     <string name="eq_style_bars">Classic Bars</string>
     <string name="eq_style_led">Segmented LED</string>
     <string name="eq_style_retro">Retro Peak</string>

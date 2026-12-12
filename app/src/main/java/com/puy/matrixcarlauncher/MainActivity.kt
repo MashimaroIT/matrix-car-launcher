@@ -111,6 +111,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var speedLimitCustomChip: Chip? = null
     private var pendingInstallApkFile: File? = null
     private var zenMode = ZenMode.NORMAL
+    private var isMediaPlaying = false
+    private var autoEnteredZen = false
+    private var lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
 
     private enum class ZenMode { NORMAL, MINIMAL, PURE }
 
@@ -132,6 +135,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             updateClockViews()
             checkAutoDayNightTheme()
             scheduleAsyncStatusRefresh()
+            evaluateAutoZenIdle()
             mainHandler.postDelayed(this, 1000L)
         }
     }
@@ -282,9 +286,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        resetAutoZenIdleTimer()
+    }
+
     override fun onResume() {
         super.onResume()
         isResumedState = true
+        resetAutoZenIdleTimer()
         hideSystemBarsForCarHud()
         // Resume pending OTA update install right after user grants Unknown Sources permission
         val pendingApk = pendingInstallApkFile
@@ -551,6 +561,40 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupDimmer.addView(chip)
         }
 
+        // Auto Screensaver delay presets (when idle & no media playing)
+        listOf(
+            0 to R.string.auto_zen_off,
+            15 to R.string.auto_zen_15s,
+            30 to R.string.auto_zen_30s,
+            60 to R.string.auto_zen_1m,
+            120 to R.string.auto_zen_2m,
+            300 to R.string.auto_zen_5m
+        ).forEach { (sec, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = sec
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupAutoZenDelay.addView(chip)
+        }
+
+        // Auto Screensaver target style (Minimal vs Pure)
+        listOf(
+            LauncherPrefs.AUTO_ZEN_MODE_MINIMAL to R.string.auto_zen_mode_minimal,
+            LauncherPrefs.AUTO_ZEN_MODE_PURE to R.string.auto_zen_mode_pure
+        ).forEach { (modeKey, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = modeKey
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupAutoZenMode.addView(chip)
+        }
+
         // Language chips (System Auto / TH / EN)
         listOf(
             "" to R.string.lang_auto,
@@ -694,6 +738,27 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 ?: return@setOnCheckedStateChangeListener
             prefs.nightDimmer = level
             applyNightDimmer()
+        }
+
+        binding.chipGroupAutoZenDelay.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val delaySec = group.findViewById<Chip>(checkedIds.first())?.tag as? Int
+                ?: return@setOnCheckedStateChangeListener
+            prefs.autoZenDelaySeconds = delaySec
+            binding.layoutAutoZenOptions.visibility = if (delaySec > 0) View.VISIBLE else View.GONE
+            resetAutoZenIdleTimer()
+        }
+
+        binding.chipGroupAutoZenMode.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val modeKey = group.findViewById<Chip>(checkedIds.first())?.tag as? String
+                ?: return@setOnCheckedStateChangeListener
+            prefs.autoZenTargetMode = modeKey
+        }
+
+        binding.switchAutoZenWake.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.autoZenWakeOnMedia = checked
         }
 
         binding.chipGroupLanguage.setOnCheckedStateChangeListener { group, checkedIds ->
@@ -930,8 +995,40 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun setZenMode(mode: ZenMode) {
+    private fun resetAutoZenIdleTimer() {
+        lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
+    }
+
+    private fun evaluateAutoZenIdle() {
+        val delaySec = prefs.autoZenDelaySeconds
+        if (delaySec <= 0 || !isResumedState || isFinishing || isDestroyed) return
+        if (isMediaPlaying || zenMode != ZenMode.NORMAL) {
+            if (isMediaPlaying) resetAutoZenIdleTimer()
+            return
+        }
+        if (binding.overlaySettings.visibility == View.VISIBLE ||
+            binding.overlayAllApps.visibility == View.VISIBLE
+        ) {
+            resetAutoZenIdleTimer()
+            return
+        }
+        val elapsedIdleMs = SystemClock.elapsedRealtime() - lastIdleResetElapsedMs
+        if (elapsedIdleMs >= delaySec * 1000L) {
+            val target = if (prefs.autoZenTargetMode == LauncherPrefs.AUTO_ZEN_MODE_PURE) {
+                ZenMode.PURE
+            } else {
+                ZenMode.MINIMAL
+            }
+            setZenMode(target, isAuto = true)
+        }
+    }
+
+    private fun setZenMode(mode: ZenMode, isAuto: Boolean = false) {
         zenMode = mode
+        autoEnteredZen = if (mode == ZenMode.NORMAL) false else isAuto
+        if (mode == ZenMode.NORMAL) {
+            resetAutoZenIdleTimer()
+        }
         val showHud = (mode == ZenMode.NORMAL)
         val iconRes = when (mode) {
             ZenMode.NORMAL -> R.drawable.ic_eye
@@ -1016,6 +1113,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
 
             checkChipByTag(binding.chipGroupDimmer, prefs.nightDimmer)
+            val autoZenSec = prefs.autoZenDelaySeconds
+            checkChipByTag(binding.chipGroupAutoZenDelay, autoZenSec)
+            binding.layoutAutoZenOptions.visibility = if (autoZenSec > 0) View.VISIBLE else View.GONE
+            checkChipByTag(binding.chipGroupAutoZenMode, prefs.autoZenTargetMode)
+            binding.switchAutoZenWake.isChecked = prefs.autoZenWakeOnMedia
             checkChipByTag(binding.chipGroupLanguage, getSelectedLanguageSetting())
             checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
             checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
@@ -1131,7 +1233,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchAutoDayNight,
             binding.switchMatrixRain,
             binding.switchAmbientFlow,
-            binding.switchStartupSweep
+            binding.switchStartupSweep,
+            binding.switchAutoZenWake
         )
         switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
 
@@ -1552,6 +1655,17 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun renderMediaState(state: NowPlayingState) {
+        val wasPlaying = isMediaPlaying
+        isMediaPlaying = state.isPlaying
+        if (state.isPlaying) {
+            resetAutoZenIdleTimer()
+            if (autoEnteredZen && prefs.autoZenWakeOnMedia && zenMode != ZenMode.NORMAL) {
+                setZenMode(ZenMode.NORMAL, isAuto = true)
+            }
+        } else if (wasPlaying) {
+            resetAutoZenIdleTimer()
+        }
+
         binding.audioSpectrum.setPlaying(state.isPlaying)
         binding.tvMediaSource.text = state.sourceApp
             .ifEmpty { getString(R.string.media_source_idle) }

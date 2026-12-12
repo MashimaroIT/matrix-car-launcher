@@ -1281,6 +1281,59 @@
                         app:selectionRequired="true"
                         app:singleSelection="true" />
 
+                    <!-- Section: Auto Screensaver (When No Media Playing) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:text="@string/settings_section_auto_zen"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupAutoZenDelay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutAutoZenOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:text="@string/settings_auto_zen_mode_label"
+                            android:textColor="@color/hud_text_muted"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupAutoZenMode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchAutoZenWake"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/chakra_petch_medium"
+                            android:text="@string/settings_switch_auto_zen_wake"
+                            android:textColor="@color/hud_text_primary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
                     <!-- Section: Language, Time & Temperature -->
                     <TextView
                         android:layout_width="wrap_content"

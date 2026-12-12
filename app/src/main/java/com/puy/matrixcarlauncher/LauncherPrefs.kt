@@ -109,6 +109,19 @@ class LauncherPrefs(context: Context) {
         get() = NightDimmerLevel.fromLevel(prefs.getInt(KEY_NIGHT_DIMMER, NightDimmerLevel.OFF.level))
         set(value) = prefs.edit().putInt(KEY_NIGHT_DIMMER, value.level).apply()
 
+    // --- Auto Screensaver (Auto Zen when idle & no media playing) ---
+    var autoZenDelaySeconds: Int
+        get() = prefs.getInt(KEY_AUTO_ZEN_DELAY_SEC, 0).coerceIn(0, 3600)
+        set(value) = prefs.edit().putInt(KEY_AUTO_ZEN_DELAY_SEC, value.coerceIn(0, 3600)).apply()
+
+    var autoZenTargetMode: String
+        get() = prefs.getString(KEY_AUTO_ZEN_MODE, AUTO_ZEN_MODE_MINIMAL) ?: AUTO_ZEN_MODE_MINIMAL
+        set(value) = prefs.edit().putString(KEY_AUTO_ZEN_MODE, value).apply()
+
+    var autoZenWakeOnMedia: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_ZEN_WAKE_ON_MEDIA, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_ZEN_WAKE_ON_MEDIA, value).apply()
+
     // --- Time & Temperature Units (Speed fixed to km/h for v2.0 test) ---
     var timeFormat24h: Boolean
         get() = prefs.getBoolean(KEY_TIME_24H, true)
@@ -216,6 +229,11 @@ class LauncherPrefs(context: Context) {
         private const val KEY_STARTUP_SWEEP = "startup_sweep_enabled"
         private const val KEY_SPEED_LIMIT_KMH = "speed_limit_kmh"
         private const val KEY_NIGHT_DIMMER = "night_dimmer_level"
+        private const val KEY_AUTO_ZEN_DELAY_SEC = "auto_zen_delay_sec"
+        private const val KEY_AUTO_ZEN_MODE = "auto_zen_mode"
+        private const val KEY_AUTO_ZEN_WAKE_ON_MEDIA = "auto_zen_wake_on_media"
+        const val AUTO_ZEN_MODE_MINIMAL = "minimal"
+        const val AUTO_ZEN_MODE_PURE = "pure"
         private const val KEY_TIME_24H = "time_format_24h"
         private const val KEY_TEMP_FAHRENHEIT = "temp_unit_fahrenheit"
 
