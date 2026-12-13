@@ -97,6 +97,9 @@
 
     <!-- Settings Panel -->
     <string name="settings_title">ตั้งค่า Matrix Car HUD</string>
+    <string name="settings_tab_appearance">หน้าตาและธีม</string>
+    <string name="settings_tab_driving">การขับขี่และพักจอ</string>
+    <string name="settings_tab_system">ระบบและปุ่มลัด</string>
     <string name="settings_cockpit_hint">หัวข้อบนหน้าปัดนาฬิกา (เว้นว่าง = เปลี่ยนตามธีมอัตโนมัติ)</string>
     <string name="settings_section_theme">โทนสีหน้าปัด (ค่าเริ่มต้น: Matrix Green)</string>
     <string name="settings_switch_auto_theme">สลับธีม กลางวัน / กลางคืน อัตโนมัติ (06:00 – 18:00)</string>

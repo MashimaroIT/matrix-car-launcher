@@ -169,11 +169,11 @@ class HudCardView @JvmOverloads constructor(
             canvas.drawPath(path, corePaint)
             corePaint.alpha = 255
 
-            // Top-left bright core corner + bottom-right Tron accent corner (Amber/Cyan)
+            // Top-left bright white-ice core corner + bottom-right matching neon-white corner (monochrome Tron look)
             borderPaint.strokeWidth = 2.4f
             cornerPaint.shader = null
             cornerPaint.color = theme.headColor
-            corePaint.color = theme.accentColor
+            corePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.headColor, 0.72f)
             corePaint.strokeWidth = 4.5f
             corePaint.strokeCap = Paint.Cap.SQUARE
             drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, corePaint)

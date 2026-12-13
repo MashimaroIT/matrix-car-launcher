@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var speedLimitCustomChip: Chip? = null
     private var pendingInstallApkFile: File? = null
     private var zenMode = ZenMode.NORMAL
+    private var currentSettingsTab = 0
     private var isMediaPlaying = false
     private var autoEnteredZen = false
     private var lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
@@ -649,6 +650,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupTempUnit.addView(chip)
         }
 
+        binding.btnTabAppearance.setOnClickListener { selectSettingsTab(0) }
+        binding.btnTabDriving.setOnClickListener { selectSettingsTab(1) }
+        binding.btnTabSystem.setOnClickListener { selectSettingsTab(2) }
+
         // Listeners
         binding.chipGroupHudTheme.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
@@ -991,6 +996,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.dockBtnSettings.setOnClickListener {
             syncSettingsUi()
+            selectSettingsTab(currentSettingsTab)
             binding.overlaySettings.visibility = View.VISIBLE
         }
         binding.dockBtnAllApps.setOnClickListener {
@@ -1220,11 +1226,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvSettingsHeader.setTextColor(primary)
         binding.tvAppsDrawerTitle.setTextColor(primary)
         binding.cardSettingsDialog.strokeColor = primary
+        binding.cardSettingsDialog.setCardBackgroundColor(
+            ColorUtils.blendARGB(Color.rgb(9, 13, 18), primary, 0.08f)
+        )
+        binding.tilCockpitTitle.boxStrokeColor = primary
+        binding.tilCockpitTitle.hintTextColor = primaryColorList
 
         binding.btnMediaPlayPause.backgroundTintList = primaryColorList
         binding.btnMediaPlayPause.iconTint = ColorStateList.valueOf(Color.rgb(4, 18, 8))
+        binding.btnMediaPlayPause.rippleColor = ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
         binding.btnChooseDefaultHome.backgroundTintList = primaryColorList
         binding.btnChooseDefaultHome.setTextColor(Color.rgb(4, 18, 8))
+        binding.btnChooseDefaultHome.rippleColor = ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
 
         val outlinedButtons = listOf(
             binding.btnMediaPrev,
@@ -1245,6 +1258,24 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         outlinedButtons.forEach { btn ->
             styleOutlinedButton(btn, primary, strokeColorList)
         }
+
+        listOf(
+            binding.chipGroupHudTheme,
+            binding.chipGroupDayTheme,
+            binding.chipGroupNightTheme,
+            binding.chipGroupEqStyle,
+            binding.chipGroupEqColor,
+            binding.chipGroupSpeedLimit,
+            binding.chipGroupDimmer,
+            binding.chipGroupAutoZenDelay,
+            binding.chipGroupAutoZenMode,
+            binding.chipGroupLanguage,
+            binding.chipGroupTimeFormat,
+            binding.chipGroupTempUnit
+        ).forEach { group ->
+            styleChipGroup(group, primary)
+        }
+        styleSettingsTabs(primary)
 
         // Slider & all Switches tint sync
         binding.sliderRainSpeed.thumbTintList = primaryColorList
@@ -1286,6 +1317,65 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         btn.strokeColor = stroke
         btn.iconTint = ColorStateList.valueOf(primary)
         btn.setTextColor(Color.rgb(232, 245, 236))
+        btn.rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 80))
+        btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+    }
+
+    private fun styleChipGroup(group: com.google.android.material.chip.ChipGroup, primary: Int) {
+        val checkedBg = ColorUtils.blendARGB(Color.rgb(12, 18, 24), primary, 0.30f)
+        val uncheckedBg = Color.argb(28, 255, 255, 255)
+        val bgStates = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(checkedBg, uncheckedBg)
+        )
+        val strokeStates = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(primary, ColorUtils.setAlphaComponent(primary, 85))
+        )
+        val textStates = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(Color.WHITE, Color.rgb(212, 228, 220))
+        )
+        val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 75))
+        for (i in 0 until group.childCount) {
+            val chip = group.getChildAt(i) as? Chip ?: continue
+            chip.chipBackgroundColor = bgStates
+            chip.chipStrokeColor = strokeStates
+            chip.setTextColor(textStates)
+            chip.rippleColor = ripple
+            chip.checkedIconTint = ColorStateList.valueOf(primary)
+        }
+    }
+
+    private fun selectSettingsTab(tabIndex: Int) {
+        currentSettingsTab = tabIndex.coerceIn(0, 2)
+        binding.layoutTabAppearance.visibility = if (currentSettingsTab == 0) View.VISIBLE else View.GONE
+        binding.layoutTabDriving.visibility = if (currentSettingsTab == 1) View.VISIBLE else View.GONE
+        binding.layoutTabSystem.visibility = if (currentSettingsTab == 2) View.VISIBLE else View.GONE
+        binding.scrollSettingsBody.scrollTo(0, 0)
+        styleSettingsTabs(currentTheme.primaryColor)
+    }
+
+    private fun styleSettingsTabs(primary: Int) {
+        val tabs = listOf(binding.btnTabAppearance, binding.btnTabDriving, binding.btnTabSystem)
+        val primaryList = ColorStateList.valueOf(primary)
+        val softStroke = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 100))
+        val softRipple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 75))
+        val activeRipple = ColorStateList.valueOf(Color.argb(95, 255, 255, 255))
+        tabs.forEachIndexed { idx, btn ->
+            val selected = (idx == currentSettingsTab)
+            if (selected) {
+                btn.backgroundTintList = primaryList
+                btn.strokeColor = primaryList
+                btn.setTextColor(Color.rgb(4, 18, 8))
+                btn.rippleColor = activeRipple
+            } else {
+                btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                btn.strokeColor = softStroke
+                btn.setTextColor(Color.rgb(218, 236, 226))
+                btn.rippleColor = softRipple
+            }
+        }
     }
 
     private fun evaluateSpeedLimitAlert() {
@@ -1711,6 +1801,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             .ifEmpty { getString(R.string.weather_place_fallback) }
             .replace("อำเภอ", "อ.")
             .replace("จังหวัด", "จ.")
+            .replace("Amphoe ", "", ignoreCase = true)
+            .replace("Changwat ", "", ignoreCase = true)
+            .replace("Tambon ", "T.", ignoreCase = true)
             .replace("  ", " ")
             .trim()
         binding.tvWeatherEmoji.text = snap.iconEmoji

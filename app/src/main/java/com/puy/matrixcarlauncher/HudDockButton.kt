@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.SweepGradient
 import android.util.AttributeSet
 import android.widget.LinearLayout
+import androidx.core.graphics.ColorUtils
 
 /**
  * Rounded solid dark dock button supporting:
@@ -39,6 +40,9 @@ class HudDockButton @JvmOverloads constructor(
     private val neonCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
+    }
+    private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
     }
 
     private var rainbowSweepShader: SweepGradient? = null
@@ -80,6 +84,11 @@ class HudDockButton @JvmOverloads constructor(
         }
     }
 
+    override fun dispatchSetPressed(pressed: Boolean) {
+        super.dispatchSetPressed(pressed)
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
@@ -94,6 +103,11 @@ class HudDockButton @JvmOverloads constructor(
                 else -> Color.argb(222, 8, 16, 11)
             }
             canvas.drawRoundRect(rect, corner, corner, bgPaint)
+
+            if (isPressed) {
+                pressedPaint.color = ColorUtils.setAlphaComponent(theme.primaryColor, 48)
+                canvas.drawRoundRect(rect, corner, corner, pressedPaint)
+            }
 
             if (theme.isTron) {
                 val p = theme.primaryColor
@@ -114,10 +128,10 @@ class HudDockButton @JvmOverloads constructor(
                 neonCorePaint.strokeWidth = density * 0.7f
                 canvas.drawRoundRect(rect, corner, corner, neonCorePaint)
 
-                // Signature Tron bottom accent bar
-                neonCorePaint.color = theme.accentColor
+                // Monochrome Tron bottom light rail (ice-white highlight)
+                neonCorePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.headColor, 0.75f)
                 neonCorePaint.strokeWidth = density * 1.8f
-                canvas.drawLine(w * 0.22f, h - inset, w * 0.78f, h - inset, neonCorePaint)
+                canvas.drawLine(w * 0.24f, h - inset, w * 0.76f, h - inset, neonCorePaint)
             } else if (theme.isRainbow) {
                 ensureShader(w, h)
                 val angle = if (ambientFlowEnabled) (flowAngle + phaseOffsetDeg) else phaseOffsetDeg

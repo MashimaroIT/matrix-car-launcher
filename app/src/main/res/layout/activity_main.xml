@@ -434,10 +434,14 @@
                                         android:layout_height="wrap_content"
                                         android:ellipsize="end"
                                         android:fontFamily="@font/chakra_petch_bold"
-                                        android:maxLines="1"
+                                        android:maxLines="2"
                                         android:text="@string/weather_place_fallback"
                                         android:textColor="@color/hud_text_primary"
-                                        android:textSize="@dimen/hud_text_weather_place" />
+                                        android:textSize="@dimen/hud_text_weather_place"
+                                        app:autoSizeMaxTextSize="@dimen/hud_text_weather_place"
+                                        app:autoSizeMinTextSize="10sp"
+                                        app:autoSizeStepGranularity="1sp"
+                                        app:autoSizeTextType="uniform" />
 
                                     <TextView
                                         android:id="@+id/tvWeatherCondition"
@@ -1013,20 +1017,24 @@
             android:id="@+id/cardSettingsDialog"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:cardBackgroundColor="#0D1811"
+            app:cardBackgroundColor="#0D1418"
             app:cardCornerRadius="18dp"
             app:strokeColor="@color/hud_primary"
             app:strokeWidth="1.5dp">
 
-            <ScrollView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="18dp">
+                android:orientation="vertical">
 
+                <!-- Sticky Settings Header + 3 Category Tabs -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="10dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1053,448 +1061,532 @@
                             android:text="@string/btn_done" />
                     </LinearLayout>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="@string/settings_cockpit_hint">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editCockpitTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:maxLength="40"
-                            android:singleLine="true"
-                            android:textColor="@color/hud_text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- Section: Color Theme & Auto Day/Night -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_theme"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupHudTheme"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchAutoDayNight"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="@string/settings_switch_auto_theme"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutDayNightPickers"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="#12FFFFFF"
-                        android:orientation="vertical"
-                        android:padding="10dp"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:text="@string/settings_day_theme_label"
-                            android:textColor="@color/hud_text_secondary"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupDayTheme"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:text="@string/settings_night_theme_label"
-                            android:textColor="@color/hud_text_secondary"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupNightTheme"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
-                    </LinearLayout>
-
-                    <!-- Section: Equalizer -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_eq_style"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupEqStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_eq_color"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupEqColor"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <!-- Section: Effects & Driving Aids -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_visuals"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchMatrixRain"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="@string/settings_switch_matrix_rain"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchAmbientFlow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="@string/settings_switch_ambient_flow"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchStartupSweep"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="@font/chakra_petch_medium"
-                        android:text="@string/settings_switch_startup_sweep"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:orientation="horizontal">
 
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTabAppearance"
+                            style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_rain_speed_label"
-                            android:textColor="@color/hud_text_primary" />
-
-                        <TextView
-                            android:id="@+id/tvRainSpeedVal"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/orbitron_bold"
-                            android:textColor="@color/hud_primary" />
-                    </LinearLayout>
-
-                    <com.google.android.material.slider.Slider
-                        android:id="@+id/sliderRainSpeed"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:stepSize="1"
-                        android:valueFrom="4"
-                        android:valueTo="20" />
-
-                    <!-- Section: Speed Limit Alert -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_speed_limit"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupSpeedLimit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <!-- Section: Manual Night Dimmer -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_dimmer"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupDimmer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <!-- Section: Auto Screensaver (When No Media Playing) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_auto_zen"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupAutoZenDelay"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutAutoZenOptions"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_auto_zen_mode_label"
-                            android:textColor="@color/hud_text_secondary"
+                            android:fontFamily="@font/chakra_petch_bold"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/settings_tab_appearance"
                             android:textSize="13sp" />
 
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupAutoZenMode"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchAutoZenWake"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_switch_auto_zen_wake"
-                            android:textColor="@color/hud_text_primary"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-
-                    <!-- Section: Language, Time & Temperature -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_locale_units"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupLanguage"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupTimeFormat"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="14dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/chipGroupTempUnit"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            app:selectionRequired="true"
-                            app:singleSelection="true" />
-                    </LinearLayout>
-
-                    <!-- Section: Dock Shortcuts -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_section_dock"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="horizontal">
-
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnPickDock0"
+                            android:id="@+id/btnTabDriving"
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="Btn 1: Maps"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnPickDock1"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="Btn 2: YT Music"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnPickDock2"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="Btn 3: YouTube"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnGrantGps"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_btn_gps_perm" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnGrantMedia"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_btn_media_perm"
-                            android:visibility="gone" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenAndroidSettings"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_medium"
-                            android:text="@string/settings_btn_car_settings" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnChooseDefaultHome"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/chakra_petch_bold"
-                            android:text="@string/settings_btn_default_home"
-                            android:textColor="#041509" />
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/settings_tab_driving"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTabSystem"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/chakra_petch_bold"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/settings_tab_system"
+                            android:textSize="13sp" />
                     </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCheckUpdate"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_btn_check_update" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnViewCrashLog"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="@font/chakra_petch_bold"
-                        android:text="@string/settings_btn_crash_log"
-                        android:textColor="#FFB74D"
-                        android:visibility="gone"
-                        app:strokeColor="#FFB74D" />
                 </LinearLayout>
-            </ScrollView>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#26FFFFFF" />
+
+                <ScrollView
+                    android:id="@+id/scrollSettingsBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- TAB 1: Appearance & Themes -->
+                        <LinearLayout
+                            android:id="@+id/layoutTabAppearance"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/tilCockpitTitle"
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/settings_cockpit_hint">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/editCockpitTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:maxLength="40"
+                                    android:singleLine="true"
+                                    android:textColor="@color/hud_text_primary" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_theme"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupHudTheme"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchAutoDayNight"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:text="@string/settings_switch_auto_theme"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <LinearLayout
+                                android:id="@+id/layoutDayNightPickers"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="#12FFFFFF"
+                                android:orientation="vertical"
+                                android:padding="10dp"
+                                android:visibility="gone">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:text="@string/settings_day_theme_label"
+                                    android:textColor="@color/hud_text_secondary"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupDayTheme"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:text="@string/settings_night_theme_label"
+                                    android:textColor="@color/hud_text_secondary"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupNightTheme"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_eq_style"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupEqStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_eq_color"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupEqColor"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_visuals"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchMatrixRain"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:text="@string/settings_switch_matrix_rain"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchAmbientFlow"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:text="@string/settings_switch_ambient_flow"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_rain_speed_label"
+                                    android:textColor="@color/hud_text_primary" />
+
+                                <TextView
+                                    android:id="@+id/tvRainSpeedVal"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/orbitron_bold"
+                                    android:textColor="@color/hud_primary" />
+                            </LinearLayout>
+
+                            <com.google.android.material.slider.Slider
+                                android:id="@+id/sliderRainSpeed"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:stepSize="1"
+                                android:valueFrom="4"
+                                android:valueTo="20" />
+                        </LinearLayout>
+
+                        <!-- TAB 2: Driving & Auto Screensaver -->
+                        <LinearLayout
+                            android:id="@+id/layoutTabDriving"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchStartupSweep"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:text="@string/settings_switch_startup_sweep"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_speed_limit"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupSpeedLimit"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_dimmer"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupDimmer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_auto_zen"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupAutoZenDelay"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <LinearLayout
+                                android:id="@+id/layoutAutoZenOptions"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_auto_zen_mode_label"
+                                    android:textColor="@color/hud_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupAutoZenMode"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+
+                                <com.google.android.material.materialswitch.MaterialSwitch
+                                    android:id="@+id/switchAutoZenWake"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_switch_auto_zen_wake"
+                                    android:textColor="@color/hud_text_primary"
+                                    android:textSize="14sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- TAB 3: System, Units, Dock & Updates -->
+                        <LinearLayout
+                            android:id="@+id/layoutTabSystem"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_locale_units"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupLanguage"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupTimeFormat"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="14dp"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupTempUnit"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_dock"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickDock0"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="Btn 1: Maps"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickDock1"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="Btn 2: YT Music"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickDock2"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="Btn 3: YouTube"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnGrantGps"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_btn_gps_perm" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnGrantMedia"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_btn_media_perm"
+                                    android:visibility="gone" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnOpenAndroidSettings"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_btn_car_settings" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnChooseDefaultHome"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:text="@string/settings_btn_default_home"
+                                    android:textColor="#041509" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCheckUpdate"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_btn_check_update" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnViewCrashLog"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_btn_crash_log"
+                                android:textColor="#FFB74D"
+                                android:visibility="gone"
+                                app:strokeColor="#FFB74D" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </FrameLayout>
 

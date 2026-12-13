@@ -97,6 +97,9 @@
 
     <!-- Settings Panel -->
     <string name="settings_title">Matrix Car HUD Settings</string>
+    <string name="settings_tab_appearance">Appearance &amp; Themes</string>
+    <string name="settings_tab_driving">Driving &amp; Screensaver</string>
+    <string name="settings_tab_system">System &amp; Shortcuts</string>
     <string name="settings_cockpit_hint">Cockpit Header Title (blank = Auto by Theme)</string>
     <string name="settings_section_theme">HUD Color Theme (Default: Matrix Green)</string>
     <string name="settings_switch_auto_theme">Auto Day / Night Theme (06:00 – 18:00)</string>
