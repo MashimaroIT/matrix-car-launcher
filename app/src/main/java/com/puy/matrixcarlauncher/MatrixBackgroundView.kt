@@ -72,7 +72,10 @@ class MatrixBackgroundView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val horizonGlowPaint = Paint().apply { style = Paint.Style.FILL }
+    private val horizonGlowPaint = Paint().apply {
+        style = Paint.Style.FILL
+        isDither = true
+    }
     private val wallPath = Path()
     private var horizonShader: LinearGradient? = null
     private var lastHorizonThemeId: String? = null
@@ -223,9 +226,9 @@ class MatrixBackgroundView @JvmOverloads constructor(
                 0f, horizonY - h * 0.14f,
                 0f, horizonY + h * 0.18f,
                 intArrayOf(
-                    Color.TRANSPARENT,
-                    Color.argb(65, pR, pG, pB),
-                    Color.TRANSPARENT
+                    Color.argb(0, pR, pG, pB),
+                    Color.argb(62, pR, pG, pB),
+                    Color.argb(0, pR, pG, pB)
                 ),
                 floatArrayOf(0f, 0.48f, 1f),
                 Shader.TileMode.CLAMP
