@@ -97,7 +97,7 @@
 
     <!-- Settings Panel -->
     <string name="settings_title">ตั้งค่า Matrix Car HUD</string>
-    <string name="settings_cockpit_hint">ข้อความหัวข้อบนหน้าปัดนาฬิกา (เช่น ชื่อรถ / ชื่อเจ้าของ)</string>
+    <string name="settings_cockpit_hint">หัวข้อบนหน้าปัดนาฬิกา (เว้นว่าง = เปลี่ยนตามธีมอัตโนมัติ)</string>
     <string name="settings_section_theme">โทนสีหน้าปัด (ค่าเริ่มต้น: Matrix Green)</string>
     <string name="settings_switch_auto_theme">สลับธีม กลางวัน / กลางคืน อัตโนมัติ (06:00 – 18:00)</string>
     <string name="settings_day_theme_label">ธีมกลางวัน (06:00 – 17:59)</string>
@@ -173,7 +173,7 @@
     <string name="theme_tron_legacy">Tron Legacy</string>
     <string name="theme_tron_ares">Tron Ares</string>
 
-    <string name="zen_restore_hint">แตะตรงไหนก็ได้บนหน้าจอ เพื่อกลับมาหน้าหลัก HUD</string>
+    <string name="zen_restore_hint">[ แตะหน้าจอเพื่อกลับสู่ HUD ]</string>
 
     <string name="settings_section_auto_zen">พักหน้าจออัตโนมัติ (เมื่อไม่ได้เล่นเพลง)</string>
     <string name="auto_zen_off">ปิด</string>

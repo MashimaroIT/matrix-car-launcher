@@ -130,6 +130,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private val fadeZenHintRunnable = Runnable {
+        if (zenMode != ZenMode.NORMAL) {
+            binding.tvZenRestoreHint.animate()
+                .alpha(0f)
+                .setDuration(600L)
+                .withEndAction {
+                    if (zenMode != ZenMode.NORMAL) {
+                        binding.tvZenRestoreHint.visibility = View.GONE
+                    }
+                }
+                .start()
+        }
+    }
+
     private val clockRunnable = object : Runnable {
         override fun run() {
             updateClockViews()
@@ -693,7 +707,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             override fun afterTextChanged(s: Editable?) {
                 if (suppressSettingsListeners) return
                 prefs.cockpitTitle = s?.toString().orEmpty()
-                binding.tvCockpitTitle.text = prefs.cockpitTitle
+                binding.tvCockpitTitle.text = prefs.resolveCockpitTitle(currentTheme)
             }
         })
 
@@ -1038,6 +1052,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnZenToggle.setImageResource(iconRes)
 
         if (showHud) {
+            mainHandler.removeCallbacks(fadeZenHintRunnable)
+            binding.tvZenRestoreHint.animate().cancel()
             binding.zenOverlay.animate().cancel()
             binding.zenOverlay.visibility = View.GONE
             binding.layoutDashboardColumns.visibility = View.VISIBLE
@@ -1053,6 +1069,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }.start()
 
             binding.layoutZenStats.visibility = if (mode == ZenMode.MINIMAL) View.VISIBLE else View.GONE
+            mainHandler.removeCallbacks(fadeZenHintRunnable)
+            binding.tvZenRestoreHint.animate().cancel()
+            binding.tvZenRestoreHint.alpha = 1f
+            binding.tvZenRestoreHint.visibility = View.VISIBLE
+            mainHandler.postDelayed(fadeZenHintRunnable, 3000L)
+
             if (binding.zenOverlay.visibility != View.VISIBLE) {
                 binding.zenOverlay.alpha = 0f
                 binding.zenOverlay.visibility = View.VISIBLE
@@ -1169,7 +1191,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val primaryColorList = ColorStateList.valueOf(primary)
 
         val ambient = prefs.ambientBorderFlow
-        binding.tvCockpitTitle.text = prefs.cockpitTitle
+        binding.tvCockpitTitle.text = prefs.resolveCockpitTitle(currentTheme)
         binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
         binding.cardSpeed.setTheme(currentTheme, ambient, 0f)
         binding.cardClock.setTheme(currentTheme, ambient, 45f)

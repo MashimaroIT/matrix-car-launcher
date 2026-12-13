@@ -13,7 +13,8 @@ enum class CarHudTheme(
     val panelBgColor: Int,
     val accentColor: Int = primaryColor,
     val isRainbow: Boolean = false,
-    val isTron: Boolean = false
+    val isTron: Boolean = false,
+    val defaultCockpitTitle: String = "MATRIX COCKPIT • HUD OS"
 ) {
     MATRIX_GREEN(
         id = "matrix_green",
@@ -70,7 +71,8 @@ enum class CarHudTheme(
         borderColor = Color.argb(195, 0, 240, 255),
         panelBgColor = Color.argb(200, 4, 12, 22),
         accentColor = Color.rgb(255, 122, 0),
-        isTron = true
+        isTron = true,
+        defaultCockpitTitle = "TRON LEGACY • THE GRID"
     ),
     TRON_ARES(
         id = "tron_ares",
@@ -81,7 +83,8 @@ enum class CarHudTheme(
         borderColor = Color.argb(195, 255, 42, 75),
         panelBgColor = Color.argb(200, 18, 6, 10),
         accentColor = Color.rgb(0, 240, 255),
-        isTron = true
+        isTron = true,
+        defaultCockpitTitle = "TRON ARES • GRID OS"
     );
 
     companion object {

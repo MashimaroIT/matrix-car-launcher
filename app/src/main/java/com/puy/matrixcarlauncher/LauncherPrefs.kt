@@ -89,11 +89,18 @@ class LauncherPrefs(context: Context) {
         set(value) = prefs.edit().putFloat(KEY_RAIN_SPEED, value).apply()
 
     var cockpitTitle: String
-        get() = prefs.getString(KEY_COCKPIT_TITLE, DEFAULT_COCKPIT_TITLE)
-            ?.trim()
-            ?.ifEmpty { DEFAULT_COCKPIT_TITLE }
-            ?: DEFAULT_COCKPIT_TITLE
-        set(value) = prefs.edit().putString(KEY_COCKPIT_TITLE, value.trim()).apply()
+        get() {
+            val raw = prefs.getString(KEY_COCKPIT_TITLE, "")?.trim().orEmpty()
+            return if (raw == DEFAULT_COCKPIT_TITLE) "" else raw
+        }
+        set(value) {
+            val trimmed = value.trim()
+            val toStore = if (trimmed == DEFAULT_COCKPIT_TITLE) "" else trimmed
+            prefs.edit().putString(KEY_COCKPIT_TITLE, toStore).apply()
+        }
+
+    fun resolveCockpitTitle(theme: CarHudTheme): String =
+        cockpitTitle.ifEmpty { theme.defaultCockpitTitle }
 
     // --- Driving Aids & HUD Projection ---
     var startupSweepEnabled: Boolean

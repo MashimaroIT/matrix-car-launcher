@@ -97,7 +97,7 @@
 
     <!-- Settings Panel -->
     <string name="settings_title">Matrix Car HUD Settings</string>
-    <string name="settings_cockpit_hint">Cockpit Header Title (e.g. Car Model / Driver Name)</string>
+    <string name="settings_cockpit_hint">Cockpit Header Title (blank = Auto by Theme)</string>
     <string name="settings_section_theme">HUD Color Theme (Default: Matrix Green)</string>
     <string name="settings_switch_auto_theme">Auto Day / Night Theme (06:00 – 18:00)</string>
     <string name="settings_day_theme_label">Day Theme (06:00 – 17:59)</string>
@@ -173,7 +173,7 @@
     <string name="theme_tron_legacy">Tron Legacy</string>
     <string name="theme_tron_ares">Tron Ares</string>
 
-    <string name="zen_restore_hint">Tap anywhere on screen to restore HUD</string>
+    <string name="zen_restore_hint">[ TAP SCREEN TO RETURN ]</string>
 
     <string name="settings_section_auto_zen">Auto Screensaver (When No Media Playing)</string>
     <string name="auto_zen_off">Off</string>

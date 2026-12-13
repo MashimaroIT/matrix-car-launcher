@@ -931,14 +931,16 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvZenRestoreHint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginBottom="16dp"
             android:fontFamily="@font/chakra_petch_medium"
+            android:letterSpacing="0.08"
             android:text="@string/zen_restore_hint"
             android:textColor="#78FFFFFF"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </FrameLayout>
 
     <!-- In-App Night Dimmer Overlay (Dims HUD projection only, keeps Settings/AllApps bright & ILL safe) -->
