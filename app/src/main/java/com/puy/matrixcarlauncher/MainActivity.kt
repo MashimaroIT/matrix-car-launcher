@@ -806,7 +806,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         binding.switchZenShowMedia.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedStateChangeListener
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.zenShowMediaLabel = checked
             updateZenMediaLabel()
         }
