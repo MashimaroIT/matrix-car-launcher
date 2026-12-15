@@ -129,6 +129,14 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_ZEN_WAKE_ON_MEDIA, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_ZEN_WAKE_ON_MEDIA, value).apply()
 
+    var autoZenOnlyWhenNoMedia: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_ZEN_ONLY_NO_MEDIA, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_ZEN_ONLY_NO_MEDIA, value).apply()
+
+    var zenShowMediaLabel: Boolean
+        get() = prefs.getBoolean(KEY_ZEN_SHOW_MEDIA_LABEL, true)
+        set(value) = prefs.edit().putBoolean(KEY_ZEN_SHOW_MEDIA_LABEL, value).apply()
+
     // --- Time & Temperature Units (Speed fixed to km/h for v2.0 test) ---
     var timeFormat24h: Boolean
         get() = prefs.getBoolean(KEY_TIME_24H, true)
@@ -239,6 +247,8 @@ class LauncherPrefs(context: Context) {
         private const val KEY_AUTO_ZEN_DELAY_SEC = "auto_zen_delay_sec"
         private const val KEY_AUTO_ZEN_MODE = "auto_zen_mode"
         private const val KEY_AUTO_ZEN_WAKE_ON_MEDIA = "auto_zen_wake_on_media"
+        private const val KEY_AUTO_ZEN_ONLY_NO_MEDIA = "auto_zen_only_no_media"
+        private const val KEY_ZEN_SHOW_MEDIA_LABEL = "zen_show_media_label"
         const val AUTO_ZEN_MODE_MINIMAL = "minimal"
         const val AUTO_ZEN_MODE_PURE = "pure"
         private const val KEY_TIME_24H = "time_format_24h"

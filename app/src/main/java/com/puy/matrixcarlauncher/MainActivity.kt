@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var zenMode = ZenMode.NORMAL
     private var currentSettingsTab = 0
     private var isMediaPlaying = false
+    private var latestMediaState: NowPlayingState? = null
     private var autoEnteredZen = false
     private var lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
 
@@ -595,6 +596,21 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupAutoZenDelay.addView(chip)
         }
 
+        // Auto Screensaver activation trigger (Only when no music playing vs Always when idle)
+        listOf(
+            true to R.string.auto_zen_cond_no_media,
+            false to R.string.auto_zen_cond_always
+        ).forEach { (onlyNoMedia, resId) ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(resId)
+                tag = onlyNoMedia
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupAutoZenCondition.addView(chip)
+        }
+
         // Auto Screensaver target style (Minimal vs Pure)
         listOf(
             LauncherPrefs.AUTO_ZEN_MODE_MINIMAL to R.string.auto_zen_mode_minimal,
@@ -768,6 +784,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             resetAutoZenIdleTimer()
         }
 
+        binding.chipGroupAutoZenCondition.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val onlyNoMedia = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean
+                ?: return@setOnCheckedStateChangeListener
+            prefs.autoZenOnlyWhenNoMedia = onlyNoMedia
+            binding.switchAutoZenWake.visibility = if (onlyNoMedia) View.VISIBLE else View.GONE
+            resetAutoZenIdleTimer()
+        }
+
         binding.chipGroupAutoZenMode.setOnCheckedStateChangeListener { group, checkedIds ->
             if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
             val modeKey = group.findViewById<Chip>(checkedIds.first())?.tag as? String
@@ -778,6 +803,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.switchAutoZenWake.setOnCheckedChangeListener { _, checked ->
             if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.autoZenWakeOnMedia = checked
+        }
+
+        binding.switchZenShowMedia.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedStateChangeListener
+            prefs.zenShowMediaLabel = checked
+            updateZenMediaLabel()
         }
 
         binding.chipGroupLanguage.setOnCheckedStateChangeListener { group, checkedIds ->
@@ -1022,8 +1053,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private fun evaluateAutoZenIdle() {
         val delaySec = prefs.autoZenDelaySeconds
         if (delaySec <= 0 || !isResumedState || isFinishing || isDestroyed) return
-        if (isMediaPlaying || zenMode != ZenMode.NORMAL) {
-            if (isMediaPlaying) resetAutoZenIdleTimer()
+        if (zenMode != ZenMode.NORMAL) return
+        if (prefs.autoZenOnlyWhenNoMedia && isMediaPlaying) {
+            resetAutoZenIdleTimer()
             return
         }
         if (binding.overlaySettings.visibility == View.VISIBLE ||
@@ -1144,8 +1176,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             val autoZenSec = prefs.autoZenDelaySeconds
             checkChipByTag(binding.chipGroupAutoZenDelay, autoZenSec)
             binding.layoutAutoZenOptions.visibility = if (autoZenSec > 0) View.VISIBLE else View.GONE
+            val onlyNoMedia = prefs.autoZenOnlyWhenNoMedia
+            checkChipByTag(binding.chipGroupAutoZenCondition, onlyNoMedia)
             checkChipByTag(binding.chipGroupAutoZenMode, prefs.autoZenTargetMode)
             binding.switchAutoZenWake.isChecked = prefs.autoZenWakeOnMedia
+            binding.switchAutoZenWake.visibility = if (onlyNoMedia) View.VISIBLE else View.GONE
+            binding.switchZenShowMedia.isChecked = prefs.zenShowMediaLabel
             checkChipByTag(binding.chipGroupLanguage, getSelectedLanguageSetting())
             checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
             checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
@@ -1213,6 +1249,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         binding.tvZenClock.setTextColor(currentTheme.headColor)
         binding.tvZenSpeed.setTextColor(if (currentTheme.isTron) currentTheme.accentColor else primary)
+        binding.tvZenMedia.setTextColor(ColorUtils.setAlphaComponent(currentTheme.headColor, 185))
         binding.ivMediaEmblem.setColorFilter(primary)
         binding.viewMediaAccentBar.setBackgroundColor(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
@@ -1268,6 +1305,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupSpeedLimit,
             binding.chipGroupDimmer,
             binding.chipGroupAutoZenDelay,
+            binding.chipGroupAutoZenCondition,
             binding.chipGroupAutoZenMode,
             binding.chipGroupLanguage,
             binding.chipGroupTimeFormat,
@@ -1287,7 +1325,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchMatrixRain,
             binding.switchAmbientFlow,
             binding.switchStartupSweep,
-            binding.switchAutoZenWake
+            binding.switchAutoZenWake,
+            binding.switchZenShowMedia
         )
         switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
 
@@ -1769,14 +1808,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private fun renderMediaState(state: NowPlayingState) {
         val wasPlaying = isMediaPlaying
         isMediaPlaying = state.isPlaying
-        if (state.isPlaying) {
-            resetAutoZenIdleTimer()
-            if (autoEnteredZen && prefs.autoZenWakeOnMedia && zenMode != ZenMode.NORMAL) {
-                setZenMode(ZenMode.NORMAL, isAuto = true)
+        latestMediaState = state
+        if (prefs.autoZenOnlyWhenNoMedia) {
+            if (state.isPlaying) {
+                resetAutoZenIdleTimer()
+                if (autoEnteredZen && prefs.autoZenWakeOnMedia && zenMode != ZenMode.NORMAL) {
+                    setZenMode(ZenMode.NORMAL, isAuto = true)
+                }
+            } else if (wasPlaying) {
+                resetAutoZenIdleTimer()
             }
-        } else if (wasPlaying) {
-            resetAutoZenIdleTimer()
         }
+        updateZenMediaLabel()
 
         binding.audioSpectrum.setPlaying(state.isPlaying)
         binding.tvMediaSource.text = state.sourceApp
@@ -1790,6 +1833,27 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.btnMediaPermHint.visibility =
             if (state.supportsMetadata && !state.hasAccess) View.VISIBLE else View.GONE
+    }
+
+    private fun updateZenMediaLabel() {
+        val state = latestMediaState
+        if (!prefs.zenShowMediaLabel || state == null || !state.isPlaying) {
+            binding.tvZenMedia.visibility = View.GONE
+            return
+        }
+        val playingFallback = getString(R.string.media_playing_title)
+        val label = if (state.supportsMetadata && state.hasAccess && state.title.isNotBlank() && state.title != playingFallback) {
+            val cleanArtist = state.artist.trim()
+            if (cleanArtist.isNotEmpty() && !cleanArtist.startsWith("กด") && !cleanArtist.startsWith("Use ")) {
+                "♪ ${state.title.trim()} — $cleanArtist"
+            } else {
+                "♪ ${state.title.trim()}"
+            }
+        } else {
+            "♪ ${getString(R.string.zen_media_playing_short)}"
+        }
+        binding.tvZenMedia.text = label
+        binding.tvZenMedia.visibility = View.VISIBLE
     }
 
     private fun loadCachedWeather() {

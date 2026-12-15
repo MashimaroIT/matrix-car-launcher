@@ -178,17 +178,22 @@
 
     <string name="zen_restore_hint">[ แตะหน้าจอเพื่อกลับสู่ HUD ]</string>
 
-    <string name="settings_section_auto_zen">พักหน้าจออัตโนมัติ (เมื่อไม่ได้เล่นเพลง)</string>
+    <string name="settings_section_auto_zen">พักหน้าจออัตโนมัติ (Screen Saver)</string>
     <string name="auto_zen_off">ปิด</string>
     <string name="auto_zen_15s">15 วินาที</string>
     <string name="auto_zen_30s">30 วินาที</string>
     <string name="auto_zen_1m">1 นาที</string>
     <string name="auto_zen_2m">2 นาที</string>
     <string name="auto_zen_5m">5 นาที</string>
+    <string name="settings_auto_zen_condition_label">เงื่อนไขการทำงาน</string>
+    <string name="auto_zen_cond_no_media">เฉพาะตอนไม่ได้เล่นเพลง</string>
+    <string name="auto_zen_cond_always">ทุกครั้งที่ไม่ได้แตะจอ (แม้เปิดเพลง)</string>
     <string name="settings_auto_zen_mode_label">รูปแบบตอนพักหน้าจอ</string>
     <string name="auto_zen_mode_minimal">เวลา + ความเร็ว (Minimal)</string>
     <string name="auto_zen_mode_pure">พื้นหลังล้วน (Pure)</string>
     <string name="settings_switch_auto_zen_wake">เปิดการ์ดกลับมาอัตโนมัติเมื่อเริ่มเล่นเพลง</string>
+    <string name="settings_switch_zen_show_media">แสดงชื่อเพลง / สถานะเสียงจางๆ ใต้เวลา</string>
+    <string name="zen_media_playing_short">กำลังเล่นเพลง / สื่อ</string>
 
     <string name="eq_style_bars">Classic Bars</string>
     <string name="eq_style_led">Segmented LED</string>

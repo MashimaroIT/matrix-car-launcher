@@ -898,51 +898,75 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
             android:paddingHorizontal="28dp"
             android:paddingVertical="14dp">
 
-            <TextView
-                android:id="@+id/tvZenClock"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/orbitron_bold"
-                android:shadowColor="#E0000000"
-                android:shadowDx="0"
-                android:shadowDy="0"
-                android:shadowRadius="14"
-                android:text="00:00"
-                android:textColor="@color/hud_primary"
-                android:textSize="54sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvZenClock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/orbitron_bold"
+                    android:shadowColor="#E0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="0"
+                    android:shadowRadius="14"
+                    android:text="00:00"
+                    android:textColor="@color/hud_primary"
+                    android:textSize="54sp" />
+
+                <TextView
+                    android:id="@+id/tvZenSpeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="28dp"
+                    android:fontFamily="@font/orbitron_bold"
+                    android:shadowColor="#E0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="0"
+                    android:shadowRadius="14"
+                    android:text="0"
+                    android:textColor="@color/hud_primary"
+                    android:textSize="46sp" />
+
+                <TextView
+                    android:id="@+id/tvZenUnit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/chakra_petch_bold"
+                    android:shadowColor="#D0000000"
+                    android:shadowDx="0"
+                    android:shadowDy="0"
+                    android:shadowRadius="8"
+                    android:text="@string/speed_unit_kmh_upper"
+                    android:textColor="@color/hud_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/tvZenSpeed"
+                android:id="@+id/tvZenMedia"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="28dp"
-                android:fontFamily="@font/orbitron_bold"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/chakra_petch_medium"
+                android:maxLines="1"
+                android:maxWidth="480dp"
                 android:shadowColor="#E0000000"
-                android:shadowDx="0"
-                android:shadowDy="0"
-                android:shadowRadius="14"
-                android:text="0"
-                android:textColor="@color/hud_primary"
-                android:textSize="46sp" />
-
-            <TextView
-                android:id="@+id/tvZenUnit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:fontFamily="@font/chakra_petch_bold"
-                android:shadowColor="#D0000000"
                 android:shadowDx="0"
                 android:shadowDy="0"
                 android:shadowRadius="8"
-                android:text="@string/speed_unit_kmh_upper"
-                android:textColor="@color/hud_text_secondary"
-                android:textSize="14sp" />
+                android:textColor="#B8FFFFFF"
+                android:textSize="13sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -1408,6 +1432,23 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/settings_auto_zen_condition_label"
+                                    android:textColor="@color/hud_text_secondary"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/chipGroupAutoZenCondition"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:fontFamily="@font/chakra_petch_medium"
                                     android:text="@string/settings_auto_zen_mode_label"
                                     android:textColor="@color/hud_text_secondary"
                                     android:textSize="13sp" />
@@ -1430,6 +1471,16 @@
                                     android:textColor="@color/hud_text_primary"
                                     android:textSize="14sp" />
                             </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchZenShowMedia"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:text="@string/settings_switch_zen_show_media"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
                         </LinearLayout>
 
                         <!-- TAB 3: System, Units, Dock & Updates -->
