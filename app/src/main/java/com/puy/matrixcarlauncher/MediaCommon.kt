@@ -13,6 +13,7 @@ data class NowPlayingState(
     val title: String = "",
     val artist: String = "",
     val sourceApp: String = "",
+    val sourcePackage: String = "",
     val albumArt: Bitmap? = null
 )
 

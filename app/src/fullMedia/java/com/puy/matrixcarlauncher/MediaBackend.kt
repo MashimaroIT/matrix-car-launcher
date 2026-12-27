@@ -106,6 +106,7 @@ object MediaBackend {
                 },
                 artist = artist.ifEmpty { context.getString(R.string.media_default_artist) },
                 sourceApp = appLabel,
+                sourcePackage = active.packageName,
                 albumArt = albumArt
             )
         } catch (_: SecurityException) {

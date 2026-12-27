@@ -1019,6 +1019,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
 
+        binding.layoutMediaNowPlaying.setOnClickListener {
+            val activePkg = latestMediaState?.sourcePackage?.takeIf { it.isNotBlank() }
+            if (activePkg != null) {
+                launchPackage(activePkg, latestMediaState?.sourceApp.orEmpty().ifEmpty { getString(R.string.dock_yt_music) })
+            } else {
+                launchPackage("com.google.android.apps.youtube.music", getString(R.string.dock_yt_music))
+            }
+        }
         binding.btnQuickYtMusic.setOnClickListener {
             val pkg = prefs.getDockPackage(1, "com.google.android.apps.youtube.music")
             launchPackage(pkg, getString(R.string.dock_yt_music))
@@ -1285,7 +1293,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.tvCompassBadge.setTextColor(primary)
         binding.tvMainClock.setTextColor(primary)
-        binding.tvMediaSource.setTextColor(primary)
+        binding.tvMediaSource.setTextColor(ColorUtils.blendARGB(primary, Color.WHITE, 0.35f))
         binding.tvRainSpeedVal.setTextColor(primary)
         binding.tvSettingsHeader.setTextColor(primary)
         binding.tvAppsDrawerTitle.setTextColor(primary)
@@ -1976,8 +1984,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         val art = state.albumArt
         val density = resources.displayMetrics.density
+        val isShortScreen = resources.configuration.screenHeightDp < 560
         if (art != null && !art.isRecycled && state.supportsMetadata && state.hasAccess) {
-            val sizePx = (48 * density).toInt()
+            val sizePx = ((if (isShortScreen) 60 else 76) * density).toInt()
             binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
                 width = sizePx
                 height = sizePx
@@ -1988,14 +1997,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.ivMediaEmblem.background = null
             binding.ivMediaEmblem.outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, 8f * density)
+                    outline.setRoundRect(0, 0, view.width, view.height, 12f * density)
                 }
             }
             binding.ivMediaEmblem.clipToOutline = true
             binding.ivMediaEmblem.setImageBitmap(art)
         } else {
-            val sizePx = (34 * density).toInt()
-            val padPx = (7 * density).toInt()
+            val sizePx = ((if (isShortScreen) 36 else 44) * density).toInt()
+            val padPx = (9 * density).toInt()
             binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
                 width = sizePx
                 height = sizePx

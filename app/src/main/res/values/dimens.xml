@@ -11,9 +11,9 @@
     <dimen name="hud_eq_height">56dp</dimen>
     <dimen name="hud_media_quick_row_height">36dp</dimen>
     <dimen name="hud_media_quick_btn_height">34dp</dimen>
-    <dimen name="hud_media_ctrl_row_height">42dp</dimen>
-    <dimen name="hud_media_ctrl_btn_height">40dp</dimen>
-    <dimen name="hud_media_play_btn_height">42dp</dimen>
+    <dimen name="hud_media_ctrl_row_height">48dp</dimen>
+    <dimen name="hud_media_ctrl_btn_height">46dp</dimen>
+    <dimen name="hud_media_play_btn_height">48dp</dimen>
     <dimen name="hud_dock_height">48dp</dimen>
     <dimen name="hud_dock_gap">6dp</dimen>
     <dimen name="hud_dock_icon_size">22dp</dimen>

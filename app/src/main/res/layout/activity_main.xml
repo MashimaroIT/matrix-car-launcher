@@ -545,13 +545,16 @@
                             android:id="@+id/layoutMediaNowPlaying"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_marginBottom="8dp"
-                            android:layout_weight="0.82"
+                            android:layout_marginBottom="10dp"
+                            android:layout_weight="0.98"
                             android:background="@drawable/bg_media_panel"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
                             android:gravity="center_vertical"
                             android:orientation="vertical"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="8dp">
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -562,18 +565,18 @@
                                 <View
                                     android:id="@+id/viewMediaAccentBar"
                                     android:layout_width="3dp"
-                                    android:layout_height="36dp"
+                                    android:layout_height="56dp"
                                     android:layout_marginEnd="10dp"
                                     android:background="@color/hud_primary" />
 
                                 <ImageView
                                     android:id="@+id/ivMediaEmblem"
-                                    android:layout_width="34dp"
-                                    android:layout_height="34dp"
-                                    android:layout_marginEnd="10dp"
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
+                                    android:layout_marginEnd="12dp"
                                     android:background="#18FFFFFF"
                                     android:contentDescription="@null"
-                                    android:padding="7dp"
+                                    android:padding="9dp"
                                     android:src="@drawable/ic_music_note" />
 
                                 <LinearLayout
@@ -621,13 +624,14 @@
                                 android:visibility="gone" />
                         </LinearLayout>
 
-                        <!-- Quick Media App Launchers -->
+                        <!-- Quick Media App Launchers (Hidden in v2.6.1 Option 1 for cleaner card & larger album art) -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="@dimen/hud_media_quick_row_height"
                             android:layout_marginBottom="6dp"
                             android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:orientation="horizontal"
+                            android:visibility="gone">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnQuickYtMusic"
