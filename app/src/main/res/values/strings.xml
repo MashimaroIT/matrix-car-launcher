@@ -82,8 +82,13 @@
     <string name="dock_maps">Maps</string>
     <string name="dock_yt_music">YT Music</string>
     <string name="dock_youtube">YouTube</string>
+    <string name="dock_chrome">Chrome</string>
     <string name="dock_settings">Settings</string>
     <string name="dock_all_apps">All Apps</string>
+    <string name="dock_style_boxed">Boxed</string>
+    <string name="dock_style_floating_label">Floating + Label</string>
+    <string name="dock_style_floating_icon">Icons Only</string>
+    <string name="dock_style_glass">Glass Dock</string>
     <string name="btn_close">Close ✕</string>
     <string name="btn_done">Done ✕</string>
     <string name="btn_cancel">Cancel</string>
@@ -109,6 +114,7 @@
 
     <string name="settings_section_eq_style">Equalizer Style</string>
     <string name="settings_section_eq_color">Equalizer Color</string>
+    <string name="settings_section_dock_style">Bottom Dock Style</string>
 
     <string name="settings_section_visuals">Effects &amp; Driving Aids</string>
     <string name="settings_switch_matrix_rain">Animated Background (Matrix Rain / Tron 3D Grid)</string>

@@ -127,7 +127,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private val dockDefaults = listOf(
         DockDefault(0, "com.google.android.apps.maps", "Maps"),
         DockDefault(1, "com.google.android.apps.youtube.music", "YouTube Music"),
-        DockDefault(2, "com.google.android.youtube", "YouTube")
+        DockDefault(2, "com.google.android.youtube", "YouTube"),
+        DockDefault(4, "com.android.chrome", "Chrome")
     )
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -172,6 +173,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 binding.dockBtn0.setAmbientAngle(ambientFlowAngle)
                 binding.dockBtn1.setAmbientAngle(ambientFlowAngle)
                 binding.dockBtn2.setAmbientAngle(ambientFlowAngle)
+                binding.dockBtn3.setAmbientAngle(ambientFlowAngle)
                 binding.dockBtnSettings.setAmbientAngle(ambientFlowAngle)
                 binding.dockBtnAllApps.setAmbientAngle(ambientFlowAngle)
                 keepTicking = true
@@ -539,6 +541,17 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupEqColor.addView(chip)
         }
 
+        DockStyle.entries.forEach { style ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = getString(style.labelRes)
+                tag = style
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            binding.chipGroupDockStyle.addView(chip)
+        }
+
         // Speed Limit Presets (km/h) + Custom
         val speedPresets = listOf(0, 60, 80, 100, 120, 140)
         speedPresets.forEach { limit ->
@@ -722,6 +735,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.audioSpectrum.setEqColorMode(selected)
         }
 
+        binding.chipGroupDockStyle.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? DockStyle ?: return@setOnCheckedStateChangeListener
+            prefs.dockStyle = selected
+            applyDockStyle(selected)
+        }
+
         binding.editCockpitTitle.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -850,6 +870,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnPickDock2.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
             openAllAppsDrawer(forDockSlot = 2)
+        }
+        binding.btnPickDock3.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 4)
         }
 
         binding.btnCloseSettings.setOnClickListener {
@@ -1012,15 +1036,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             true
         }
 
-        val dockViews = listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2)
+        val dockViews = listOf(binding.dockBtn0, binding.dockBtn1, binding.dockBtn2, binding.dockBtn3)
         dockViews.forEachIndexed { idx, view ->
             val def = dockDefaults[idx]
             view.setOnClickListener {
-                val pkg = prefs.getDockPackage(idx, def.defaultPackage)
+                val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
                 launchPackage(pkg, def.fallbackLabel)
             }
             view.setOnLongClickListener {
-                openAllAppsDrawer(forDockSlot = idx)
+                openAllAppsDrawer(forDockSlot = def.slotIndex)
                 true
             }
         }
@@ -1162,6 +1186,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
             checkChipByTag(binding.chipGroupEqStyle, prefs.eqStyle)
             checkChipByTag(binding.chipGroupEqColor, prefs.eqColorMode)
+            checkChipByTag(binding.chipGroupDockStyle, prefs.dockStyle)
 
             binding.editCockpitTitle.setText(prefs.cockpitTitle)
             binding.switchMatrixRain.isChecked = prefs.matrixEnabled
@@ -1250,7 +1275,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvZenClock.setTextColor(currentTheme.headColor)
         binding.tvZenSpeed.setTextColor(if (currentTheme.isTron) currentTheme.accentColor else primary)
         binding.tvZenMedia.setTextColor(ColorUtils.setAlphaComponent(currentTheme.headColor, 185))
-        binding.ivMediaEmblem.setColorFilter(primary)
+        if (latestMediaState?.albumArt == null) {
+            binding.ivMediaEmblem.setColorFilter(primary)
+        }
         binding.viewMediaAccentBar.setBackgroundColor(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
         binding.ivAppsIcon.setColorFilter(primary)
@@ -1287,6 +1314,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnPickDock0,
             binding.btnPickDock1,
             binding.btnPickDock2,
+            binding.btnPickDock3,
             binding.btnGrantGps,
             binding.btnGrantMedia,
             binding.btnOpenAndroidSettings,
@@ -1302,6 +1330,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.chipGroupNightTheme,
             binding.chipGroupEqStyle,
             binding.chipGroupEqColor,
+            binding.chipGroupDockStyle,
             binding.chipGroupSpeedLimit,
             binding.chipGroupDimmer,
             binding.chipGroupAutoZenDelay,
@@ -1334,6 +1363,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.dockBtn0,
             binding.dockBtn1,
             binding.dockBtn2,
+            binding.dockBtn3,
             binding.dockBtnSettings,
             binding.dockBtnAllApps
         )
@@ -1341,7 +1371,113 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             view.setTheme(currentTheme, ambient, idx * 40f)
         }
 
+        applyDockStyle(prefs.dockStyle)
         syncHudEffectsTicker()
+    }
+
+    private fun applyDockStyle(style: DockStyle) {
+        val density = resources.displayMetrics.density
+        val isShortScreen = resources.configuration.screenHeightDp < 560
+        val isBoxed = (style == DockStyle.BOXED)
+        val isIconOnly = (style == DockStyle.FLOATING_ICON)
+        val isGlass = (style == DockStyle.GLASS_DOCK)
+
+        val dockHeightPx = when (style) {
+            DockStyle.BOXED -> resources.getDimensionPixelSize(R.dimen.hud_dock_height)
+            DockStyle.FLOATING_ICON -> ((if (isShortScreen) 52 else 62) * density).toInt()
+            DockStyle.FLOATING_LABEL, DockStyle.GLASS_DOCK -> ((if (isShortScreen) 64 else 76) * density).toInt()
+        }
+        val iconSizePx = when (style) {
+            DockStyle.BOXED -> resources.getDimensionPixelSize(R.dimen.hud_dock_icon_size)
+            DockStyle.FLOATING_ICON -> ((if (isShortScreen) 44 else 52) * density).toInt()
+            DockStyle.FLOATING_LABEL, DockStyle.GLASS_DOCK -> ((if (isShortScreen) 40 else 48) * density).toInt()
+        }
+        val sysIconSizePx = if (isBoxed) (20 * density).toInt() else iconSizePx
+        val gapPx = if (isBoxed) resources.getDimensionPixelSize(R.dimen.hud_dock_gap) else 0
+
+        binding.layoutBottomDock.layoutParams = binding.layoutBottomDock.layoutParams.apply {
+            height = dockHeightPx
+        }
+        binding.layoutBottomDock.setBackgroundResource(if (isGlass) R.drawable.bg_glass_dock else 0)
+        if (!isGlass) {
+            binding.layoutBottomDock.background = null
+        }
+        val dockPadH = if (isGlass) (16 * density).toInt() else 0
+        val dockPadV = if (isGlass) (4 * density).toInt() else 0
+        binding.layoutBottomDock.setPadding(dockPadH, dockPadV, dockPadH, dockPadV)
+
+        // Show 4th app shortcut (6 total icons) in mobile modes; keep clean 5 buttons in boxed mode
+        binding.dockBtn3.visibility = if (isBoxed) View.GONE else View.VISIBLE
+
+        val appItems = listOf(
+            Triple(binding.dockBtn0, binding.dockIcon0, binding.dockLabel0),
+            Triple(binding.dockBtn1, binding.dockIcon1, binding.dockLabel1),
+            Triple(binding.dockBtn2, binding.dockIcon2, binding.dockLabel2),
+            Triple(binding.dockBtn3, binding.dockIcon3, binding.dockLabel3)
+        )
+        val sysItems = listOf(
+            Triple(binding.dockBtnSettings, binding.ivSettingsIcon, binding.tvSettingsLabel),
+            Triple(binding.dockBtnAllApps, binding.ivAppsIcon, binding.tvAllAppsLabel)
+        )
+
+        val allItems = appItems + sysItems
+        allItems.forEachIndexed { idx, (btn, icon, label) ->
+            btn.setBorderless(!isBoxed)
+            btn.orientation = if (isBoxed) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+            btn.gravity = android.view.Gravity.CENTER
+
+            val hPad = if (isBoxed) (8 * density).toInt() else (2 * density).toInt()
+            btn.setPadding(hPad, 0, hPad, 0)
+
+            val lp = btn.layoutParams as? android.widget.LinearLayout.LayoutParams
+            if (lp != null) {
+                lp.marginEnd = if (idx < allItems.lastIndex) gapPx else 0
+                lp.weight = if (isBoxed) {
+                    when (idx) {
+                        1 -> 1.1f
+                        4 -> 0.82f
+                        5 -> 0.95f
+                        else -> 1f
+                    }
+                } else {
+                    1f
+                }
+                btn.layoutParams = lp
+            }
+
+            val isSys = idx >= 4
+            val size = if (isSys) sysIconSizePx else iconSizePx
+            icon.layoutParams = icon.layoutParams.apply {
+                width = size
+                height = size
+            }
+            if (isSys) {
+                if (isBoxed) {
+                    icon.background = null
+                    icon.setPadding(0, 0, 0, 0)
+                } else {
+                    icon.setBackgroundResource(R.drawable.bg_dock_icon_badge)
+                    val pad = (size * 0.24f).toInt()
+                    icon.setPadding(pad, pad, pad, pad)
+                }
+            }
+
+            label.visibility = if (isIconOnly) View.GONE else View.VISIBLE
+            val lblLp = label.layoutParams as? android.widget.LinearLayout.LayoutParams
+            if (lblLp != null) {
+                lblLp.marginStart = if (isBoxed) (6 * density).toInt() else 0
+                lblLp.topMargin = if (isBoxed) 0 else (3 * density).toInt()
+                label.layoutParams = lblLp
+            }
+            if (isBoxed) {
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.hud_text_dock))
+                label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            } else {
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (isShortScreen) 10f else 11f)
+                label.setShadowLayer(4f, 0f, 1.5f, Color.argb(230, 0, 0, 0))
+            }
+        }
+        binding.layoutBottomDock.requestLayout()
     }
 
     private fun styleSwitch(sw: MaterialSwitch, thumbTint: ColorStateList, softPrimary: Int) {
@@ -1589,14 +1725,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val slots = listOf(
             Triple(binding.dockBtn0, binding.dockIcon0, binding.dockLabel0),
             Triple(binding.dockBtn1, binding.dockIcon1, binding.dockLabel1),
-            Triple(binding.dockBtn2, binding.dockIcon2, binding.dockLabel2)
+            Triple(binding.dockBtn2, binding.dockIcon2, binding.dockLabel2),
+            Triple(binding.dockBtn3, binding.dockIcon3, binding.dockLabel3)
         )
         val pm = packageManager
-        val settingsPickLabels = listOf(binding.btnPickDock0, binding.btnPickDock1, binding.btnPickDock2)
+        val settingsPickLabels = listOf(
+            binding.btnPickDock0,
+            binding.btnPickDock1,
+            binding.btnPickDock2,
+            binding.btnPickDock3
+        )
 
         slots.forEachIndexed { idx, (_, iconView, labelView) ->
             val def = dockDefaults[idx]
-            val pkg = prefs.getDockPackage(idx, def.defaultPackage)
+            val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
             try {
                 val appInfo = pm.getApplicationInfo(pkg, 0)
                 val appLabel = pm.getApplicationLabel(appInfo).toString()
@@ -1627,6 +1769,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         editingDockSlot = forDockSlot
         binding.tvAppsDrawerTitle.text = when (forDockSlot) {
             0, 1, 2 -> getString(R.string.apps_title_dock, forDockSlot + 1)
+            4 -> getString(R.string.apps_title_dock, 4)
             3 -> getString(R.string.apps_title_alt_player)
             else -> getString(R.string.apps_title_all)
         }
@@ -1830,6 +1973,40 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnMediaPlayPause.setIconResource(
             if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
         )
+
+        val art = state.albumArt
+        val density = resources.displayMetrics.density
+        if (art != null && !art.isRecycled && state.supportsMetadata && state.hasAccess) {
+            val sizePx = (48 * density).toInt()
+            binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
+                width = sizePx
+                height = sizePx
+            }
+            binding.ivMediaEmblem.clearColorFilter()
+            binding.ivMediaEmblem.setPadding(0, 0, 0, 0)
+            binding.ivMediaEmblem.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            binding.ivMediaEmblem.background = null
+            binding.ivMediaEmblem.outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, 8f * density)
+                }
+            }
+            binding.ivMediaEmblem.clipToOutline = true
+            binding.ivMediaEmblem.setImageBitmap(art)
+        } else {
+            val sizePx = (34 * density).toInt()
+            val padPx = (7 * density).toInt()
+            binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
+                width = sizePx
+                height = sizePx
+            }
+            binding.ivMediaEmblem.clipToOutline = false
+            binding.ivMediaEmblem.setPadding(padPx, padPx, padPx, padPx)
+            binding.ivMediaEmblem.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            binding.ivMediaEmblem.setBackgroundColor(Color.parseColor("#18FFFFFF"))
+            binding.ivMediaEmblem.setImageResource(R.drawable.ic_music_note)
+            binding.ivMediaEmblem.setColorFilter(currentTheme.primaryColor)
+        }
 
         binding.btnMediaPermHint.visibility =
             if (state.supportsMetadata && !state.hasAccess) View.VISIBLE else View.GONE

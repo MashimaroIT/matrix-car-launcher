@@ -39,6 +39,18 @@ enum class NightDimmerLevel(val level: Int, val overlayAlpha: Float, @StringRes 
     }
 }
 
+enum class DockStyle(val id: String, @StringRes val labelRes: Int) {
+    BOXED("boxed", R.string.dock_style_boxed),
+    FLOATING_LABEL("floating_label", R.string.dock_style_floating_label),
+    FLOATING_ICON("floating_icon", R.string.dock_style_floating_icon),
+    GLASS_DOCK("glass", R.string.dock_style_glass);
+
+    companion object {
+        fun fromId(id: String?): DockStyle =
+            entries.firstOrNull { it.id == id } ?: FLOATING_LABEL
+    }
+}
+
 /**
  * Centralized SharedPreferences manager for Matrix Car HUD (v2.0).
  * Organized into clear groups (Display, Driving Aids, Locale/Units, Trip, Dock, Weather)
@@ -74,6 +86,10 @@ class LauncherPrefs(context: Context) {
     var eqColorMode: EqColorMode
         get() = EqColorMode.fromId(prefs.getString(KEY_EQ_COLOR, EqColorMode.FOLLOW_THEME.id))
         set(value) = prefs.edit().putString(KEY_EQ_COLOR, value.id).apply()
+
+    var dockStyle: DockStyle
+        get() = DockStyle.fromId(prefs.getString(KEY_DOCK_STYLE, DockStyle.FLOATING_LABEL.id))
+        set(value) = prefs.edit().putString(KEY_DOCK_STYLE, value.id).apply()
 
     var matrixEnabled: Boolean
         get() = prefs.getBoolean(KEY_MATRIX_ENABLED, true)
@@ -235,6 +251,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_NIGHT_THEME = "night_theme_id"
         private const val KEY_EQ_STYLE = "eq_style"
         private const val KEY_EQ_COLOR = "eq_color_mode"
+        private const val KEY_DOCK_STYLE = "dock_style"
         private const val KEY_MATRIX_ENABLED = "matrix_enabled"
         private const val KEY_AMBIENT_FLOW_V2 = "ambient_flow_enabled"
         private const val KEY_RAIN_SPEED = "rain_speed"

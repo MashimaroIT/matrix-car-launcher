@@ -1,6 +1,7 @@
 package com.puy.matrixcarlauncher
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -11,7 +12,8 @@ data class NowPlayingState(
     val isPlaying: Boolean = false,
     val title: String = "",
     val artist: String = "",
-    val sourceApp: String = ""
+    val sourceApp: String = "",
+    val albumArt: Bitmap? = null
 )
 
 object MediaCommon {

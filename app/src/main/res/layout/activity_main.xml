@@ -820,6 +820,37 @@
                 </com.puy.matrixcarlauncher.HudDockButton>
 
                 <com.puy.matrixcarlauncher.HudDockButton
+                    android:id="@+id/dockBtn3"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="@dimen/hud_dock_gap"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp">
+
+                    <ImageView
+                        android:id="@+id/dockIcon3"
+                        android:layout_width="@dimen/hud_dock_icon_size"
+                        android:layout_height="@dimen/hud_dock_icon_size"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:id="@+id/dockLabel3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:maxLines="1"
+                        android:text="@string/dock_chrome"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="@dimen/hud_text_dock" />
+                </com.puy.matrixcarlauncher.HudDockButton>
+
+                <com.puy.matrixcarlauncher.HudDockButton
                     android:id="@+id/dockBtnSettings"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
@@ -839,6 +870,7 @@
                         android:src="@drawable/ic_settings" />
 
                     <TextView
+                        android:id="@+id/tvSettingsLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
@@ -1295,6 +1327,23 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_dock_style"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="15sp" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupDockStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                app:selectionRequired="true"
+                                app:singleSelection="true" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
                                 android:layout_marginTop="14dp"
                                 android:fontFamily="@font/chakra_petch_bold"
                                 android:text="@string/settings_section_visuals"
@@ -1550,9 +1599,11 @@
                                     style="?attr/materialButtonOutlinedStyle"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginEnd="8dp"
+                                    android:layout_marginEnd="6dp"
                                     android:layout_weight="1"
+                                    android:ellipsize="end"
                                     android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
                                     android:text="Btn 1: Maps"
                                     android:textSize="12sp" />
 
@@ -1561,20 +1612,43 @@
                                     style="?attr/materialButtonOutlinedStyle"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginEnd="8dp"
                                     android:layout_weight="1"
+                                    android:ellipsize="end"
                                     android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
                                     android:text="Btn 2: YT Music"
                                     android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btnPickDock2"
                                     style="?attr/materialButtonOutlinedStyle"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
                                     android:layout_weight="1"
+                                    android:ellipsize="end"
                                     android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
                                     android:text="Btn 3: YouTube"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickDock3"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="Btn 4: Chrome"
                                     android:textSize="12sp" />
                             </LinearLayout>
 

@@ -3,20 +3,34 @@ package com.puy.matrixcarlauncher
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.provider.Settings
 import android.view.KeyEvent
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 /**
- * Full media backend with NotificationListenerService to read track title, artist, and source app.
+ * Full media backend with NotificationListenerService to read track title, artist, source app, and album art.
  */
 object MediaBackend {
 
     const val SUPPORTS_METADATA = true
     private val uiCallbacks = mutableSetOf<(NowPlayingState) -> Unit>()
+    private val artExecutor = Executors.newSingleThreadExecutor()
+
+    @Volatile
+    private var cachedArtUri: String? = null
+    @Volatile
+    private var cachedArtBitmap: Bitmap? = null
+    @Volatile
+    private var loadingArtUri: String? = null
 
     fun addUiCallback(context: Context, cb: (NowPlayingState) -> Unit) {
         uiCallbacks.add(cb)
@@ -81,6 +95,7 @@ object MediaBackend {
             val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
             val playing = active.playbackState?.state == PlaybackState.STATE_PLAYING || audioActive
             val appLabel = resolveAppLabel(context, active.packageName)
+            val albumArt = resolveAlbumArt(context, meta)
 
             NowPlayingState(
                 supportsMetadata = true,
@@ -90,7 +105,8 @@ object MediaBackend {
                     context.getString(if (playing) R.string.media_playing_title else R.string.media_idle)
                 },
                 artist = artist.ifEmpty { context.getString(R.string.media_default_artist) },
-                sourceApp = appLabel
+                sourceApp = appLabel,
+                albumArt = albumArt
             )
         } catch (_: SecurityException) {
             NowPlayingState(supportsMetadata = true, hasAccess = false, isPlaying = audioActive)
@@ -159,6 +175,83 @@ object MediaBackend {
         return controllers.firstOrNull {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         } ?: controllers.firstOrNull()
+    }
+
+    private fun resolveAlbumArt(context: Context, meta: MediaMetadata?): Bitmap? {
+        if (meta == null) return null
+
+        val direct = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: meta.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        if (direct != null && !direct.isRecycled) {
+            return scaleArtIfNeeded(direct)
+        }
+
+        val uriStr = meta.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+            ?: meta.getString(MediaMetadata.METADATA_KEY_ART_URI)
+            ?: meta.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+            ?: return null
+
+        if (uriStr.isBlank()) return null
+        if (uriStr == cachedArtUri) {
+            return cachedArtBitmap?.takeIf { !it.isRecycled }
+        }
+        if (uriStr == loadingArtUri) {
+            return null
+        }
+
+        loadingArtUri = uriStr
+        val appCtx = context.applicationContext
+        artExecutor.execute {
+            val loaded = decodeArtFromUri(appCtx, uriStr)
+            cachedArtUri = uriStr
+            cachedArtBitmap = loaded
+            loadingArtUri = null
+            if (loaded != null) {
+                notifyListeners(appCtx)
+            }
+        }
+        return null
+    }
+
+    private fun decodeArtFromUri(context: Context, uriStr: String): Bitmap? {
+        return try {
+            val raw: Bitmap? = if (uriStr.startsWith("http://", ignoreCase = true) ||
+                uriStr.startsWith("https://", ignoreCase = true)
+            ) {
+                val conn = (URL(uriStr).openConnection() as? HttpURLConnection)?.apply {
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    instanceFollowRedirects = true
+                } ?: return null
+                try {
+                    if (conn.responseCode in 200..299) {
+                        conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                    } else {
+                        null
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            } else {
+                val uri = Uri.parse(uriStr)
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }
+            raw?.let { scaleArtIfNeeded(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun scaleArtIfNeeded(bmp: Bitmap): Bitmap {
+        val maxDim = 256
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= maxDim && h <= maxDim) return bmp
+        val scale = maxDim.toFloat() / maxOf(w, h).toFloat()
+        val nw = (w * scale).toInt().coerceAtLeast(1)
+        val nh = (h * scale).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(bmp, nw, nh, true)
     }
 
     private fun resolveAppLabel(context: Context, packageName: String): String {

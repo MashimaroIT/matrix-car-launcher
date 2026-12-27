@@ -82,8 +82,13 @@
     <string name="dock_maps">Maps</string>
     <string name="dock_yt_music">YT Music</string>
     <string name="dock_youtube">YouTube</string>
+    <string name="dock_chrome">Chrome</string>
     <string name="dock_settings">ตั้งค่า</string>
     <string name="dock_all_apps">แอปทั้งหมด</string>
+    <string name="dock_style_boxed">กรอบปุ่มเดิม</string>
+    <string name="dock_style_floating_label">ไอคอนลอย + ชื่อ</string>
+    <string name="dock_style_floating_icon">ไอคอนล้วนใหญ่</string>
+    <string name="dock_style_glass">Glass Dock</string>
     <string name="btn_close">ปิด ✕</string>
     <string name="btn_done">เสร็จสิ้น ✕</string>
     <string name="btn_cancel">ยกเลิก</string>
@@ -109,6 +114,7 @@
 
     <string name="settings_section_eq_style">รูปแบบแท่ง EQ (Equalizer Style)</string>
     <string name="settings_section_eq_color">สีของ EQ (Equalizer Color)</string>
+    <string name="settings_section_dock_style">รูปแบบแถบ Dock ด้านล่าง</string>
 
     <string name="settings_section_visuals">เอฟเฟกต์ &amp; ระบบช่วยขับขี่</string>
     <string name="settings_switch_matrix_rain">เปิดแอนิเมชันพื้นหลัง (Matrix Rain / Tron 3D Grid)</string>

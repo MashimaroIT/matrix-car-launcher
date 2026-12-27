@@ -24,6 +24,7 @@ class HudDockButton @JvmOverloads constructor(
 
     private var theme = CarHudTheme.MATRIX_GREEN
     private var ambientFlowEnabled = false
+    private var borderless = false
     private var flowAngle = 0f
     private var phaseOffsetDeg = 0f
 
@@ -61,6 +62,13 @@ class HudDockButton @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setBorderless(enabled: Boolean) {
+        if (borderless != enabled) {
+            borderless = enabled
+            invalidate()
+        }
+    }
+
     fun setAmbientAngle(angleDeg: Float) {
         flowAngle = angleDeg
         if (theme.isRainbow && ambientFlowEnabled) {
@@ -96,6 +104,15 @@ class HudDockButton @JvmOverloads constructor(
             val inset = density * 2.2f
             val corner = density * 14f
             rect.set(inset, inset, w - inset, h - inset)
+
+            if (borderless) {
+                if (isPressed) {
+                    pressedPaint.color = ColorUtils.setAlphaComponent(theme.primaryColor, 48)
+                    canvas.drawRoundRect(rect, corner, corner, pressedPaint)
+                }
+                super.onDraw(canvas)
+                return
+            }
 
             bgPaint.color = when {
                 theme.isTron -> theme.panelBgColor
