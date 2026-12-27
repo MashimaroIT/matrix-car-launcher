@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var zenMode = ZenMode.NORMAL
     private var currentSettingsTab = 0
     private var isMediaPlaying = false
+    private var isSeekingMedia = false
     private var latestMediaState: NowPlayingState? = null
     private var autoEnteredZen = false
     private var lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
@@ -152,6 +153,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             updateClockViews()
             checkAutoDayNightTheme()
             scheduleAsyncStatusRefresh()
+            updateMediaProgressTick()
             evaluateAutoZenIdle()
             mainHandler.postDelayed(this, 1000L)
         }
@@ -875,6 +877,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.overlaySettings.visibility = View.GONE
             openAllAppsDrawer(forDockSlot = 4)
         }
+        binding.btnPickDefaultMusic.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 3)
+        }
 
         binding.btnCloseSettings.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
@@ -1011,20 +1017,50 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
         binding.btnMediaPlayPause.setOnClickListener {
-            MediaBackend.togglePlayPause(this)
-            mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
+            val state = latestMediaState
+            if (MediaBackend.SUPPORTS_METADATA && state?.hasAccess == true && !MediaBackend.hasActiveSession(this)) {
+                launchDefaultMusicPlayer()
+            } else {
+                MediaBackend.togglePlayPause(this)
+                mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
+            }
         }
         binding.btnMediaNext.setOnClickListener {
             MediaBackend.skipNext(this)
             mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
         }
 
+        binding.seekMediaProgress.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                val dur = latestMediaState?.durationMs ?: 0L
+                if (dur > 0L) {
+                    val previewMs = (progress.toLong() * dur) / 1000L
+                    binding.tvMediaPos.text = formatDurationMs(previewMs)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {
+                isSeekingMedia = true
+            }
+
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                val dur = latestMediaState?.durationMs ?: 0L
+                if (dur > 0L && seekBar != null) {
+                    val targetMs = (seekBar.progress.toLong() * dur) / 1000L
+                    MediaBackend.seekTo(this@MainActivity, targetMs)
+                }
+                isSeekingMedia = false
+                mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
+            }
+        })
+
         binding.layoutMediaNowPlaying.setOnClickListener {
             val activePkg = latestMediaState?.sourcePackage?.takeIf { it.isNotBlank() }
             if (activePkg != null) {
                 launchPackage(activePkg, latestMediaState?.sourceApp.orEmpty().ifEmpty { getString(R.string.dock_yt_music) })
             } else {
-                launchPackage("com.google.android.apps.youtube.music", getString(R.string.dock_yt_music))
+                launchDefaultMusicPlayer()
             }
         }
         binding.btnQuickYtMusic.setOnClickListener {
@@ -1323,6 +1359,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnPickDock1,
             binding.btnPickDock2,
             binding.btnPickDock3,
+            binding.btnPickDefaultMusic,
             binding.btnGrantGps,
             binding.btnGrantMedia,
             binding.btnOpenAndroidSettings,
@@ -1356,6 +1393,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.sliderRainSpeed.thumbTintList = primaryColorList
         binding.sliderRainSpeed.trackActiveTintList = primaryColorList
         binding.sliderRainSpeed.trackInactiveTintList = ColorStateList.valueOf(softPrimary)
+        binding.seekMediaProgress.progressTintList = primaryColorList
+        binding.seekMediaProgress.thumbTintList = ColorStateList.valueOf(ColorUtils.blendARGB(primary, Color.WHITE, 0.35f))
+        binding.seekMediaProgress.progressBackgroundTintList = ColorStateList.valueOf(Color.argb(72, 255, 255, 255))
 
         val switches = listOf(
             binding.switchAutoDayNight,
@@ -1760,17 +1800,53 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
         }
 
-        val altPkg = prefs.getDockPackage(3, "")
-        if (altPkg.isNotEmpty()) {
-            try {
-                val appInfo = pm.getApplicationInfo(altPkg, 0)
-                binding.btnQuickAltPlayer.text = pm.getApplicationLabel(appInfo).toString()
-            } catch (_: Exception) {
-                binding.btnQuickAltPlayer.text = getString(R.string.media_music_app_fallback)
+        val (_, defaultMusicLabel) = resolveDefaultMusicApp()
+        binding.btnQuickAltPlayer.text = defaultMusicLabel
+        binding.btnPickDefaultMusic.text = getString(R.string.settings_default_music_btn_fmt, defaultMusicLabel)
+    }
+
+    private fun resolveDefaultMusicApp(): Pair<String, String> {
+        val pkg = prefs.getDockPackage(3, "com.google.android.apps.youtube.music")
+            .ifBlank { "com.google.android.apps.youtube.music" }
+        val label = try {
+            val appInfo = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(appInfo).toString()
+        } catch (_: Exception) {
+            if (pkg == "com.google.android.apps.youtube.music") {
+                getString(R.string.dock_yt_music)
+            } else {
+                getString(R.string.media_music_app_fallback)
             }
-        } else {
-            binding.btnQuickAltPlayer.text = getString(R.string.media_music_app_fallback)
         }
+        return pkg to label
+    }
+
+    private fun launchDefaultMusicPlayer() {
+        val (pkg, label) = resolveDefaultMusicApp()
+        Toast.makeText(this, getString(R.string.media_opening_player_fmt, label), Toast.LENGTH_SHORT).show()
+        launchPackage(pkg, label)
+    }
+
+    private fun formatDurationMs(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val mins = totalSec / 60L
+        val secs = totalSec % 60L
+        return String.format(Locale.US, "%02d:%02d", mins, secs)
+    }
+
+    private fun updateMediaProgressTick() {
+        val state = latestMediaState ?: return
+        if (state.durationMs <= 0L || !state.hasSession || isSeekingMedia) return
+        val elapsed = if (state.isPlaying && state.positionUpdatedAtElapsedMs > 0L) {
+            ((SystemClock.elapsedRealtime() - state.positionUpdatedAtElapsedMs).coerceAtLeast(0L) * state.playbackSpeed).toLong()
+        } else {
+            0L
+        }
+        val currentPos = (state.positionMs + elapsed).coerceIn(0L, state.durationMs)
+        val progress = ((currentPos * 1000L) / state.durationMs).toInt().coerceIn(0, 1000)
+        binding.seekMediaProgress.progress = progress
+        binding.tvMediaPos.text = formatDurationMs(currentPos)
+        binding.tvMediaDur.text = formatDurationMs(state.durationMs)
     }
 
     private fun openAllAppsDrawer(forDockSlot: Int?) {
@@ -1976,11 +2052,24 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMediaSource.text = state.sourceApp
             .ifEmpty { getString(R.string.media_source_idle) }
             .uppercase(Locale.US)
-        binding.tvMediaTitle.text = state.title
-        binding.tvMediaArtist.text = state.artist
+        if (state.supportsMetadata && state.hasAccess && !state.hasSession && !state.isPlaying) {
+            val (_, defaultLabel) = resolveDefaultMusicApp()
+            binding.tvMediaTitle.text = getString(R.string.media_no_session_title)
+            binding.tvMediaArtist.text = getString(R.string.media_no_session_hint_fmt, defaultLabel)
+        } else {
+            binding.tvMediaTitle.text = state.title
+            binding.tvMediaArtist.text = state.artist
+        }
         binding.btnMediaPlayPause.setIconResource(
             if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
         )
+
+        if (state.durationMs > 0L && state.hasSession) {
+            binding.layoutMediaProgress.visibility = View.VISIBLE
+            updateMediaProgressTick()
+        } else {
+            binding.layoutMediaProgress.visibility = View.GONE
+        }
 
         val art = state.albumArt
         val density = resources.displayMetrics.density

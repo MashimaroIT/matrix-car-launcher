@@ -9,12 +9,17 @@ import android.view.KeyEvent
 data class NowPlayingState(
     val supportsMetadata: Boolean = false,
     val hasAccess: Boolean = false,
+    val hasSession: Boolean = false,
     val isPlaying: Boolean = false,
     val title: String = "",
     val artist: String = "",
     val sourceApp: String = "",
     val sourcePackage: String = "",
-    val albumArt: Bitmap? = null
+    val albumArt: Bitmap? = null,
+    val durationMs: Long = 0L,
+    val positionMs: Long = 0L,
+    val positionUpdatedAtElapsedMs: Long = 0L,
+    val playbackSpeed: Float = 1f
 )
 
 object MediaCommon {

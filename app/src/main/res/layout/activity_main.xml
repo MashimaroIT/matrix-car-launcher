@@ -610,6 +610,51 @@
                                 </LinearLayout>
                             </LinearLayout>
 
+                            <LinearLayout
+                                android:id="@+id/layoutMediaProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <SeekBar
+                                    android:id="@+id/seekMediaProgress"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:max="1000"
+                                    android:paddingHorizontal="6dp"
+                                    android:paddingVertical="4dp"
+                                    android:splitTrack="false" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="6dp">
+
+                                    <TextView
+                                        android:id="@+id/tvMediaPos"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:text="00:00"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvMediaDur"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:text="00:00"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnMediaPermHint"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -1655,6 +1700,20 @@
                                     android:text="Btn 4: Chrome"
                                     android:textSize="12sp" />
                             </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPickDefaultMusic"
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:maxLines="1"
+                                android:text="Default Music App: YT Music"
+                                android:textSize="12sp"
+                                app:icon="@drawable/ic_music_note"
+                                app:iconSize="16dp" />
 
                             <LinearLayout
                                 android:layout_width="match_parent"

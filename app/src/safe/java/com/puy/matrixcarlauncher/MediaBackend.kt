@@ -21,12 +21,17 @@ object MediaBackend {
         return NowPlayingState(
             supportsMetadata = false,
             hasAccess = true,
+            hasSession = playing,
             isPlaying = playing,
             title = context.getString(if (playing) R.string.media_playing_title else R.string.media_ready_title),
             artist = context.getString(R.string.media_safe_hint),
             sourceApp = context.getString(if (playing) R.string.media_source_playing else R.string.media_source_audio)
         )
     }
+
+    fun hasActiveSession(context: Context): Boolean = MediaCommon.isMusicActive(context)
+
+    fun seekTo(@Suppress("UNUSED_PARAMETER") context: Context, @Suppress("UNUSED_PARAMETER") positionMs: Long) = Unit
 
     fun openAccessSettings(@Suppress("UNUSED_PARAMETER") context: Context) = Unit
 

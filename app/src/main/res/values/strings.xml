@@ -95,7 +95,11 @@
 
     <string name="apps_title_all">All Installed Apps (Tap to Launch)</string>
     <string name="apps_title_dock">Select App for Dock Shortcut #%d</string>
-    <string name="apps_title_alt_player">Select Radio / Car Music App</string>
+    <string name="apps_title_alt_player">Select Default Music Player</string>
+    <string name="media_no_session_title">No Music App Active</string>
+    <string name="media_no_session_hint_fmt">Tap ▶ or this card to open %s</string>
+    <string name="media_opening_player_fmt">Opening %s…</string>
+    <string name="settings_default_music_btn_fmt">Default Music App: %s</string>
     <string name="dock_shortcut_saved">Shortcut set to %s</string>
     <string name="app_not_found_hint">%s not found (long-press button to pick another app)</string>
     <string name="dock_pick_btn_fmt">Btn %1$d: %2$s</string>

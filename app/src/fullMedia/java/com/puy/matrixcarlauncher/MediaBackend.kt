@@ -91,15 +91,21 @@ object MediaBackend {
                 ?: return fallbackAccessState(context, audioActive)
 
             val meta = active.metadata
+            val pb = active.playbackState
             val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
             val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-            val playing = active.playbackState?.state == PlaybackState.STATE_PLAYING || audioActive
+            val playing = pb?.state == PlaybackState.STATE_PLAYING || audioActive
             val appLabel = resolveAppLabel(context, active.packageName)
             val albumArt = resolveAlbumArt(context, meta)
+            val durationMs = (meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L).coerceAtLeast(0L)
+            val positionMs = (pb?.position ?: 0L).coerceAtLeast(0L)
+            val updatedAt = pb?.lastPositionUpdateTime ?: android.os.SystemClock.elapsedRealtime()
+            val speed = pb?.playbackSpeed ?: if (playing) 1f else 0f
 
             NowPlayingState(
                 supportsMetadata = true,
                 hasAccess = true,
+                hasSession = true,
                 isPlaying = playing,
                 title = title.ifEmpty {
                     context.getString(if (playing) R.string.media_playing_title else R.string.media_idle)
@@ -107,13 +113,24 @@ object MediaBackend {
                 artist = artist.ifEmpty { context.getString(R.string.media_default_artist) },
                 sourceApp = appLabel,
                 sourcePackage = active.packageName,
-                albumArt = albumArt
+                albumArt = albumArt,
+                durationMs = durationMs,
+                positionMs = positionMs,
+                positionUpdatedAtElapsedMs = updatedAt,
+                playbackSpeed = speed
             )
         } catch (_: SecurityException) {
             NowPlayingState(supportsMetadata = true, hasAccess = false, isPlaying = audioActive)
         } catch (_: Exception) {
             fallbackAccessState(context, audioActive)
         }
+    }
+
+    fun hasActiveSession(context: Context): Boolean = findActiveController(context) != null
+
+    fun seekTo(context: Context, positionMs: Long) {
+        val ctrl = findActiveController(context) ?: return
+        ctrl.transportControls.seekTo(positionMs.coerceAtLeast(0L))
     }
 
     fun togglePlayPause(context: Context) {
@@ -152,8 +169,9 @@ object MediaBackend {
         return NowPlayingState(
             supportsMetadata = true,
             hasAccess = true,
+            hasSession = audioActive,
             isPlaying = audioActive,
-            title = context.getString(if (audioActive) R.string.media_playing_title else R.string.media_ready_title),
+            title = context.getString(if (audioActive) R.string.media_playing_title else R.string.media_no_session_title),
             artist = context.getString(R.string.media_default_artist),
             sourceApp = context.getString(if (audioActive) R.string.media_source_playing else R.string.media_source_idle)
         )
