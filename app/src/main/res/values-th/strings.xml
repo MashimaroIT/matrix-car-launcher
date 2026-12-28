@@ -100,6 +100,9 @@
     <string name="media_no_session_hint_fmt">กด ▶ หรือแตะการ์ดนี้เพื่อเปิด %s</string>
     <string name="media_opening_player_fmt">กำลังเปิด %s…</string>
     <string name="settings_default_music_btn_fmt">แอปเพลงเริ่มต้น: %s</string>
+    <string name="weather_rain_prob_fmt">โอกาสฝน %d%%</string>
+    <string name="weather_pm25_fmt">PM2.5: %d</string>
+    <string name="dimmer_toast_fmt">หรี่แสงหน้าจอ: %s</string>
     <string name="dock_shortcut_saved">ตั้งปุ่มลัดเป็น %s แล้ว</string>
     <string name="app_not_found_hint">ไม่พบแอป %s ในเครื่อง (กดค้างปุ่มเพื่อเลือกแอปอื่นได้ค่ะ)</string>
     <string name="dock_pick_btn_fmt">ปุ่ม %1$d: %2$s</string>

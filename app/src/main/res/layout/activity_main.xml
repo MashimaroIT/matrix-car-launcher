@@ -82,10 +82,22 @@
                     android:textSize="@dimen/hud_text_topbar" />
 
                 <ImageView
-                    android:id="@+id/btnZenToggle"
+                    android:id="@+id/btnDimmerToggle"
                     android:layout_width="28dp"
                     android:layout_height="24dp"
                     android:layout_marginStart="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@null"
+                    android:focusable="true"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_sun_dimmer" />
+
+                <ImageView
+                    android:id="@+id/btnZenToggle"
+                    android:layout_width="28dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:contentDescription="@null"
@@ -270,11 +282,14 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:drawableStart="@drawable/ic_trip_road"
+                                android:drawablePadding="3dp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/chakra_petch_medium"
+                                android:gravity="center_vertical|start"
                                 android:maxLines="1"
-                                android:text="TRIP 0.0 km"
-                                android:textColor="@color/hud_text_secondary"
+                                android:text="0.0 km"
+                                android:textColor="#D8EAE0"
                                 android:textSize="@dimen/hud_text_trip" />
 
                             <TextView
@@ -282,12 +297,14 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:drawableStart="@drawable/ic_trip_speed"
+                                android:drawablePadding="3dp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/chakra_petch_medium"
-                                android:gravity="center"
+                                android:gravity="center_vertical|center_horizontal"
                                 android:maxLines="1"
-                                android:text="AVG 0 km/h"
-                                android:textColor="@color/hud_text_secondary"
+                                android:text="0 km/h"
+                                android:textColor="#D8EAE0"
                                 android:textSize="@dimen/hud_text_trip" />
 
                             <TextView
@@ -295,12 +312,14 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:drawableStart="@drawable/ic_trip_clock"
+                                android:drawablePadding="3dp"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/chakra_petch_medium"
-                                android:gravity="end"
+                                android:gravity="center_vertical|end"
                                 android:maxLines="1"
-                                android:text="TIME 00:00"
-                                android:textColor="@color/hud_text_secondary"
+                                android:text="00:00"
+                                android:textColor="#D8EAE0"
                                 android:textSize="@dimen/hud_text_trip" />
                         </LinearLayout>
                     </LinearLayout>
@@ -481,6 +500,35 @@
                                 app:autoSizeMaxTextSize="@dimen/hud_text_weather_details"
                                 app:autoSizeMinTextSize="9sp"
                                 app:autoSizeTextType="uniform" />
+
+                            <LinearLayout
+                                android:id="@+id/layoutWeatherExtra"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:visibility="gone">
+
+                                <TextView
+                                    android:id="@+id/tvWeatherRain"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:maxLines="1"
+                                    android:textColor="#80D8FF"
+                                    android:textSize="@dimen/hud_text_weather_details" />
+
+                                <TextView
+                                    android:id="@+id/tvWeatherPm25"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="12dp"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:maxLines="1"
+                                    android:textColor="#69F0AE"
+                                    android:textSize="@dimen/hud_text_weather_details" />
+                            </LinearLayout>
                         </LinearLayout>
                     </com.puy.matrixcarlauncher.HudCardView>
                 </LinearLayout>

@@ -27,7 +27,7 @@ class WeatherFetcher(private val context: Context) {
             try {
                 val apiUrl = String.format(
                     Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto",
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=auto",
                     lat,
                     lon
                 )
@@ -49,6 +49,8 @@ class WeatherFetcher(private val context: Context) {
                 val humidity = current.getDouble("relative_humidity_2m").roundToInt()
                 val wind = current.optDouble("wind_speed_10m", 0.0).roundToInt()
                 val code = current.getInt("weather_code")
+                val rainPct = extractCurrentRainProbability(json)
+                val pm25 = fetchPm25(lat, lon)
                 val emoji = mapWmoToEmoji(code)
                 val condText = mapWmoToText(context, code)
                 val place = resolvePlaceName(lat, lon)
@@ -62,12 +64,50 @@ class WeatherFetcher(private val context: Context) {
                     conditionText = condText,
                     humidity = humidity,
                     placeName = place,
+                    rainChancePct = rainPct,
+                    pm25 = pm25,
                     updatedAtMs = System.currentTimeMillis()
                 )
                 mainHandler.post { onResult(snap) }
             } catch (_: Exception) {
                 // Keep cached weather on transient network failure in car
             }
+        }
+    }
+
+    private fun extractCurrentRainProbability(json: JSONObject): Int {
+        return try {
+            val hourly = json.optJSONObject("hourly") ?: return -1
+            val probs = hourly.optJSONArray("precipitation_probability") ?: return -1
+            if (probs.length() == 0) return -1
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                .coerceIn(0, probs.length() - 1)
+            if (probs.isNull(hour)) -1 else probs.optDouble(hour, -1.0).roundToInt().coerceIn(0, 100)
+        } catch (_: Exception) {
+            -1
+        }
+    }
+
+    private fun fetchPm25(lat: Double, lon: Double): Int {
+        return try {
+            val aqUrl = String.format(
+                Locale.US,
+                "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f&current=pm2_5",
+                lat,
+                lon
+            )
+            val conn = (URL(aqUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                requestMethod = "GET"
+            }
+            val text = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+            conn.disconnect()
+            val cur = JSONObject(text).optJSONObject("current") ?: return -1
+            val valPm = cur.optDouble("pm2_5", -1.0)
+            if (valPm >= 0.0) valPm.roundToInt() else -1
+        } catch (_: Exception) {
+            -1
         }
     }
 

@@ -1101,6 +1101,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.dockBtnAllApps.setOnClickListener {
             openAllAppsDrawer(forDockSlot = null)
         }
+        binding.btnDimmerToggle.setOnClickListener {
+            val next = when (prefs.nightDimmer) {
+                NightDimmerLevel.OFF -> NightDimmerLevel.MEDIUM
+                NightDimmerLevel.MEDIUM -> NightDimmerLevel.DEEP
+                NightDimmerLevel.DEEP -> NightDimmerLevel.OFF
+            }
+            prefs.nightDimmer = next
+            applyNightDimmer()
+            Toast.makeText(
+                this,
+                getString(R.string.dimmer_toast_fmt, getString(next.labelRes)),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
         binding.btnZenToggle.setOnClickListener {
             val next = when (zenMode) {
                 ZenMode.NORMAL -> ZenMode.MINIMAL
@@ -1291,7 +1305,14 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun applyNightDimmer() {
-        binding.dimmerOverlay.alpha = prefs.nightDimmer.overlayAlpha
+        val level = prefs.nightDimmer
+        binding.dimmerOverlay.alpha = level.overlayAlpha
+        val iconColor = when (level) {
+            NightDimmerLevel.OFF -> if (currentTheme.isTron) currentTheme.headColor else currentTheme.primaryColor
+            NightDimmerLevel.MEDIUM -> Color.parseColor("#FFD740")
+            NightDimmerLevel.DEEP -> Color.parseColor("#FF9100")
+        }
+        binding.btnDimmerToggle.setColorFilter(iconColor)
     }
 
     private fun applyCurrentTheme() {
@@ -1316,6 +1337,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.ivGpsIcon.setColorFilter(primary)
         binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
+        applyNightDimmer()
         binding.tvZenClock.setTextColor(currentTheme.headColor)
         binding.tvZenSpeed.setTextColor(if (currentTheme.isTron) currentTheme.accentColor else primary)
         binding.tvZenMedia.setTextColor(ColorUtils.setAlphaComponent(currentTheme.headColor, 185))
@@ -1470,16 +1492,37 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         val allItems = appItems + sysItems
         allItems.forEachIndexed { idx, (btn, icon, label) ->
+            val isMapsHeroPill = isGlass && idx == 0
             btn.setBorderless(!isBoxed)
-            btn.orientation = if (isBoxed) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+            btn.orientation = if (isBoxed || isMapsHeroPill) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
             btn.gravity = android.view.Gravity.CENTER
 
-            val hPad = if (isBoxed) (8 * density).toInt() else (2 * density).toInt()
+            if (isMapsHeroPill) {
+                val pillDrawable = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 18f * density
+                    setColor(ColorUtils.blendARGB(currentTheme.primaryColor, Color.WHITE, 0.14f))
+                }
+                btn.background = pillDrawable
+            } else {
+                btn.background = null
+            }
+
+            val hPad = when {
+                isMapsHeroPill -> (12 * density).toInt()
+                isBoxed -> (8 * density).toInt()
+                else -> (2 * density).toInt()
+            }
             btn.setPadding(hPad, 0, hPad, 0)
 
             val lp = btn.layoutParams as? android.widget.LinearLayout.LayoutParams
             if (lp != null) {
-                lp.marginEnd = if (idx < allItems.lastIndex) gapPx else 0
+                lp.marginEnd = when {
+                    idx >= allItems.lastIndex -> 0
+                    isBoxed -> gapPx
+                    isMapsHeroPill -> (8 * density).toInt()
+                    else -> 0
+                }
                 lp.weight = if (isBoxed) {
                     when (idx) {
                         1 -> 1.1f
@@ -1487,6 +1530,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                         5 -> 0.95f
                         else -> 1f
                     }
+                } else if (isMapsHeroPill) {
+                    1.38f
                 } else {
                     1f
                 }
@@ -1494,7 +1539,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
 
             val isSys = idx >= 4
-            val size = if (isSys) sysIconSizePx else iconSizePx
+            val size = when {
+                isMapsHeroPill -> ((if (isShortScreen) 28 else 32) * density).toInt()
+                isSys -> sysIconSizePx
+                else -> iconSizePx
+            }
             icon.layoutParams = icon.layoutParams.apply {
                 width = size
                 height = size
@@ -1513,16 +1562,26 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             label.visibility = if (isIconOnly) View.GONE else View.VISIBLE
             val lblLp = label.layoutParams as? android.widget.LinearLayout.LayoutParams
             if (lblLp != null) {
-                lblLp.marginStart = if (isBoxed) (6 * density).toInt() else 0
-                lblLp.topMargin = if (isBoxed) 0 else (3 * density).toInt()
+                lblLp.marginStart = if (isBoxed || isMapsHeroPill) (6 * density).toInt() else 0
+                lblLp.topMargin = if (isBoxed || isMapsHeroPill) 0 else (3 * density).toInt()
                 label.layoutParams = lblLp
             }
-            if (isBoxed) {
-                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.hud_text_dock))
-                label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-            } else {
-                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (isShortScreen) 10f else 11f)
-                label.setShadowLayer(4f, 0f, 1.5f, Color.argb(230, 0, 0, 0))
+            when {
+                isMapsHeroPill -> {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (isShortScreen) 13f else 15f)
+                    label.setTextColor(Color.rgb(6, 18, 12))
+                    label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+                }
+                isBoxed -> {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.hud_text_dock))
+                    label.setTextColor(if (idx == 5) currentTheme.primaryColor else Color.rgb(232, 245, 236))
+                    label.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+                }
+                else -> {
+                    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (isShortScreen) 10f else 11f)
+                    label.setTextColor(if (idx == 5) currentTheme.primaryColor else Color.rgb(238, 248, 242))
+                    label.setShadowLayer(4f, 0f, 1.5f, Color.argb(230, 0, 0, 0))
+                }
             }
         }
         binding.layoutBottomDock.requestLayout()
@@ -1632,9 +1691,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         val distStr = String.format(Locale.US, "%.1f", km)
-        binding.tvTripDist.text = "${getString(R.string.trip_label)} $distStr km"
-        binding.tvTripAvg.text = "${getString(R.string.trip_avg_label)} $avgKmh km/h"
-        binding.tvTripTime.text = "${getString(R.string.trip_time_label)} $timeText"
+        binding.tvTripDist.text = "$distStr km"
+        binding.tvTripAvg.text = "$avgKmh km/h"
+        binding.tvTripTime.text = timeText
     }
 
     private fun startCheckForUpdates() {
@@ -2167,6 +2226,33 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             feelsDisplay
         )
         binding.tvWeatherTemp.text = "$tempDisplay$unitLabel"
+
+        val hasRain = snap.rainChancePct >= 0
+        val hasPm = snap.pm25 >= 0
+        if (hasRain || hasPm) {
+            binding.layoutWeatherExtra.visibility = View.VISIBLE
+            if (hasRain) {
+                binding.tvWeatherRain.visibility = View.VISIBLE
+                binding.tvWeatherRain.text = "💧 ${getString(R.string.weather_rain_prob_fmt, snap.rainChancePct)}"
+            } else {
+                binding.tvWeatherRain.visibility = View.GONE
+            }
+            if (hasPm) {
+                binding.tvWeatherPm25.visibility = View.VISIBLE
+                binding.tvWeatherPm25.text = getString(R.string.weather_pm25_fmt, snap.pm25)
+                val pmColor = when {
+                    snap.pm25 <= 25 -> Color.parseColor("#69F0AE")
+                    snap.pm25 <= 50 -> Color.parseColor("#FFD740")
+                    snap.pm25 <= 100 -> Color.parseColor("#FFAB40")
+                    else -> Color.parseColor("#FF5252")
+                }
+                binding.tvWeatherPm25.setTextColor(pmColor)
+            } else {
+                binding.tvWeatherPm25.visibility = View.GONE
+            }
+        } else {
+            binding.layoutWeatherExtra.visibility = View.GONE
+        }
     }
 
     private fun hasLocationPermission(): Boolean {

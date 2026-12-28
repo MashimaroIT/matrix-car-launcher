@@ -212,6 +212,8 @@ class LauncherPrefs(context: Context) {
             .putString(KEY_WEATHER_COND, snap.conditionText)
             .putInt(KEY_WEATHER_HUMID, snap.humidity)
             .putString(KEY_WEATHER_PLACE, snap.placeName)
+            .putInt(KEY_WEATHER_RAIN_PCT, snap.rainChancePct)
+            .putInt(KEY_WEATHER_PM25, snap.pm25)
             .putLong(KEY_WEATHER_TS, snap.updatedAtMs)
             .apply()
     }
@@ -227,6 +229,8 @@ class LauncherPrefs(context: Context) {
             conditionText = prefs.getString(KEY_WEATHER_COND, "") ?: "",
             humidity = prefs.getInt(KEY_WEATHER_HUMID, 60),
             placeName = prefs.getString(KEY_WEATHER_PLACE, "") ?: "",
+            rainChancePct = prefs.getInt(KEY_WEATHER_RAIN_PCT, -1),
+            pm25 = prefs.getInt(KEY_WEATHER_PM25, -1),
             updatedAtMs = prefs.getLong(KEY_WEATHER_TS, 0L)
         )
     }
@@ -240,6 +244,8 @@ class LauncherPrefs(context: Context) {
         val conditionText: String,
         val humidity: Int,
         val placeName: String,
+        val rainChancePct: Int = -1,
+        val pm25: Int = -1,
         val updatedAtMs: Long
     )
 
@@ -283,6 +289,8 @@ class LauncherPrefs(context: Context) {
         private const val KEY_WEATHER_COND = "weather_cond"
         private const val KEY_WEATHER_HUMID = "weather_humid"
         private const val KEY_WEATHER_PLACE = "weather_place"
+        private const val KEY_WEATHER_RAIN_PCT = "weather_rain_pct"
+        private const val KEY_WEATHER_PM25 = "weather_pm25"
         private const val KEY_WEATHER_TS = "weather_ts"
     }
 }
