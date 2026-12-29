@@ -118,6 +118,8 @@
     <string name="apps_title_split_right">Select Right / Second App for Split-Screen</string>
     <string name="dock_split_label">Split</string>
     <string name="settings_switch_dock4_split">Use Dock Slot #4 as Split-Screen button</string>
+    <string name="settings_btn_battery_opt">Battery Optimization</string>
+    <string name="settings_btn_music_app_info">Music App Info (Battery)</string>
     <string name="dock_shortcut_saved">Shortcut set to %s</string>
     <string name="app_not_found_hint">%s not found (long-press button to pick another app)</string>
     <string name="dock_pick_btn_fmt">Btn %1$d: %2$s</string>

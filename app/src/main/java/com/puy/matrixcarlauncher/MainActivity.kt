@@ -919,6 +919,46 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnGrantSplitAccess.visibility = View.GONE
         }
 
+        binding.btnOpenBatteryOpt.setOnClickListener {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                )
+            } catch (_: Exception) {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        binding.btnOpenMusicAppInfo.setOnClickListener {
+            val (pkg, _) = resolveDefaultMusicApp()
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", pkg, null)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                )
+            } catch (_: Exception) {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         binding.btnCloseSettings.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
         }
@@ -1435,6 +1475,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnPickSplitRight,
             binding.btnLaunchSplitNow,
             binding.btnGrantSplitAccess,
+            binding.btnOpenBatteryOpt,
+            binding.btnOpenMusicAppInfo,
             binding.btnGrantGps,
             binding.btnGrantMedia,
             binding.btnOpenAndroidSettings,
