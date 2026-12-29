@@ -1148,9 +1148,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.dockBtnAllApps.setOnClickListener {
             openAllAppsDrawer(forDockSlot = null)
         }
-        binding.btnSplitScreen.setOnClickListener {
-            SplitScreenBackend.launchPair(this, prefs.splitLeftPackage, prefs.splitRightPackage)
-        }
         binding.btnDimmerToggle.setOnClickListener {
             val next = when (prefs.nightDimmer) {
                 NightDimmerLevel.OFF -> NightDimmerLevel.MEDIUM
@@ -1387,7 +1384,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
-        binding.btnSplitScreen.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         applyNightDimmer()
         binding.tvZenClock.setTextColor(currentTheme.headColor)
