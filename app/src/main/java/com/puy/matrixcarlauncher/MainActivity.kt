@@ -316,8 +316,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     override fun onResume() {
         super.onResume()
         isResumedState = true
+        SplitScreenBackend.onHomeVisibilityChanged(true)
         resetAutoZenIdleTimer()
         hideSystemBarsForCarHud()
+        binding.root.requestLayout()
         // Resume pending OTA update install right after user grants Unknown Sources permission
         val pendingApk = pendingInstallApkFile
         if (pendingApk != null && pendingApk.exists() && AppUpdater.canRequestPackageInstalls(this)) {
@@ -330,6 +332,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     override fun onPause() {
         isResumedState = false
+        SplitScreenBackend.onHomeVisibilityChanged(false)
         pauseActiveWork()
         super.onPause()
     }
@@ -346,6 +349,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     override fun onDestroy() {
+        SplitScreenBackend.cancelPendingLaunch()
         unregisterScreenReceiver()
         prefs.saveTripState(tripDistanceMeters, tripMovingTimeMs)
         binding.speedGauge.cancelStartupSweep()
