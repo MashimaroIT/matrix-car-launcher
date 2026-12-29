@@ -483,7 +483,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         appsAdapter = AppsGridAdapter { app ->
             val slot = editingDockSlot
             if (slot != null) {
-                prefs.setDockPackage(slot, app.packageName)
+                when (slot) {
+                    10 -> prefs.splitLeftPackage = app.packageName
+                    11 -> prefs.splitRightPackage = app.packageName
+                    else -> prefs.setDockPackage(slot, app.packageName)
+                }
                 refreshDockSlots()
                 closeAllAppsDrawer()
                 Toast.makeText(
@@ -881,6 +885,32 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.overlaySettings.visibility = View.GONE
             openAllAppsDrawer(forDockSlot = 3)
         }
+        binding.btnPickSplitLeft.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 10)
+        }
+        binding.btnPickSplitRight.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            openAllAppsDrawer(forDockSlot = 11)
+        }
+        binding.btnSwapSplit.setOnClickListener {
+            val left = prefs.splitLeftPackage
+            prefs.splitLeftPackage = prefs.splitRightPackage
+            prefs.splitRightPackage = left
+            refreshDockSlots()
+        }
+        binding.btnLaunchSplitNow.setOnClickListener {
+            binding.overlaySettings.visibility = View.GONE
+            SplitScreenBackend.launchPair(this, prefs.splitLeftPackage, prefs.splitRightPackage)
+        }
+        if (SplitScreenBackend.SUPPORTS_SPLIT_ACTION) {
+            binding.btnGrantSplitAccess.visibility = View.VISIBLE
+            binding.btnGrantSplitAccess.setOnClickListener {
+                SplitScreenBackend.openAccessibilitySettings(this)
+            }
+        } else {
+            binding.btnGrantSplitAccess.visibility = View.GONE
+        }
 
         binding.btnCloseSettings.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
@@ -1100,6 +1130,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
         binding.dockBtnAllApps.setOnClickListener {
             openAllAppsDrawer(forDockSlot = null)
+        }
+        binding.btnSplitScreen.setOnClickListener {
+            SplitScreenBackend.launchPair(this, prefs.splitLeftPackage, prefs.splitRightPackage)
         }
         binding.btnDimmerToggle.setOnClickListener {
             val next = when (prefs.nightDimmer) {
@@ -1336,6 +1369,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
+        binding.btnSplitScreen.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         applyNightDimmer()
         binding.tvZenClock.setTextColor(currentTheme.headColor)
@@ -1382,6 +1416,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.btnPickDock2,
             binding.btnPickDock3,
             binding.btnPickDefaultMusic,
+            binding.btnPickSplitLeft,
+            binding.btnSwapSplit,
+            binding.btnPickSplitRight,
+            binding.btnLaunchSplitNow,
+            binding.btnGrantSplitAccess,
             binding.btnGrantGps,
             binding.btnGrantMedia,
             binding.btnOpenAndroidSettings,
@@ -1862,6 +1901,20 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val (_, defaultMusicLabel) = resolveDefaultMusicApp()
         binding.btnQuickAltPlayer.text = defaultMusicLabel
         binding.btnPickDefaultMusic.text = getString(R.string.settings_default_music_btn_fmt, defaultMusicLabel)
+
+        val splitLeftLabel = resolveAppDisplayName(prefs.splitLeftPackage, getString(R.string.dock_maps))
+        val splitRightLabel = resolveAppDisplayName(prefs.splitRightPackage, getString(R.string.dock_yt_music))
+        binding.btnPickSplitLeft.text = getString(R.string.split_pick_left_fmt, splitLeftLabel)
+        binding.btnPickSplitRight.text = getString(R.string.split_pick_right_fmt, splitRightLabel)
+    }
+
+    private fun resolveAppDisplayName(pkg: String, fallback: String): String {
+        return try {
+            val info = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(info).toString()
+        } catch (_: Exception) {
+            fallback
+        }
     }
 
     private fun resolveDefaultMusicApp(): Pair<String, String> {
@@ -1914,6 +1967,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             0, 1, 2 -> getString(R.string.apps_title_dock, forDockSlot + 1)
             4 -> getString(R.string.apps_title_dock, 4)
             3 -> getString(R.string.apps_title_alt_player)
+            10 -> getString(R.string.apps_title_split_left)
+            11 -> getString(R.string.apps_title_split_right)
             else -> getString(R.string.apps_title_all)
         }
         appsAdapter.submitList(loadInstalledLaunchableApps())

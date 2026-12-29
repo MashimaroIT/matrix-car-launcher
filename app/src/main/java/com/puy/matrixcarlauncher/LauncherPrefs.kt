@@ -201,6 +201,14 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putString("dock_pkg_$slotIndex", pkg).apply()
     }
 
+    var splitLeftPackage: String
+        get() = prefs.getString(KEY_SPLIT_LEFT, "com.google.android.apps.maps") ?: "com.google.android.apps.maps"
+        set(value) = prefs.edit().putString(KEY_SPLIT_LEFT, value).apply()
+
+    var splitRightPackage: String
+        get() = prefs.getString(KEY_SPLIT_RIGHT, "com.google.android.apps.youtube.music") ?: "com.google.android.apps.youtube.music"
+        set(value) = prefs.edit().putString(KEY_SPLIT_RIGHT, value).apply()
+
     // --- Weather Cache ---
     fun saveWeatherCache(snap: WeatherSnapshot) {
         prefs.edit()
@@ -292,5 +300,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_WEATHER_RAIN_PCT = "weather_rain_pct"
         private const val KEY_WEATHER_PM25 = "weather_pm25"
         private const val KEY_WEATHER_TS = "weather_ts"
+        private const val KEY_SPLIT_LEFT = "split_left_pkg"
+        private const val KEY_SPLIT_RIGHT = "split_right_pkg"
     }
 }

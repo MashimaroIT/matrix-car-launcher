@@ -48,8 +48,9 @@
 
                 <ImageView
                     android:id="@+id/ivNetIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="10dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_wifi" />
 
@@ -57,17 +58,13 @@
                     android:id="@+id/tvNetStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_marginEnd="14dp"
-                    android:fontFamily="@font/chakra_petch_bold"
                     android:text="@string/net_wifi"
-                    android:textColor="@color/hud_text_primary"
-                    android:textSize="@dimen/hud_text_topbar" />
+                    android:visibility="gone" />
 
                 <ImageView
                     android:id="@+id/ivBtIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_bluetooth" />
 
@@ -75,17 +72,26 @@
                     android:id="@+id/tvBtStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:fontFamily="@font/chakra_petch_bold"
                     android:text="@string/bt_off"
-                    android:textColor="@color/hud_text_secondary"
-                    android:textSize="@dimen/hud_text_topbar" />
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/btnSplitScreen"
+                    android:layout_width="28dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="12dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@null"
+                    android:focusable="true"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_split_screen" />
 
                 <ImageView
                     android:id="@+id/btnDimmerToggle"
                     android:layout_width="28dp"
                     android:layout_height="24dp"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:contentDescription="@null"
@@ -277,50 +283,83 @@
                             android:orientation="horizontal"
                             android:paddingTop="4dp">
 
-                            <TextView
-                                android:id="@+id/tvTripDist"
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:drawableStart="@drawable/ic_trip_road"
-                                android:drawablePadding="3dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
                                 android:gravity="center_vertical|start"
-                                android:maxLines="1"
-                                android:text="0.0 km"
-                                android:textColor="#D8EAE0"
-                                android:textSize="@dimen/hud_text_trip" />
+                                android:orientation="horizontal">
 
-                            <TextView
-                                android:id="@+id/tvTripAvg"
+                                <ImageView
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_trip_road" />
+
+                                <TextView
+                                    android:id="@+id/tvTripDist"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="0.0 km"
+                                    android:textColor="#D8EAE0"
+                                    android:textSize="@dimen/hud_text_trip" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:drawableStart="@drawable/ic_trip_speed"
-                                android:drawablePadding="3dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:gravity="center_vertical|center_horizontal"
-                                android:maxLines="1"
-                                android:text="0 km/h"
-                                android:textColor="#D8EAE0"
-                                android:textSize="@dimen/hud_text_trip" />
+                                android:gravity="center"
+                                android:orientation="horizontal">
 
-                            <TextView
-                                android:id="@+id/tvTripTime"
+                                <ImageView
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_trip_speed" />
+
+                                <TextView
+                                    android:id="@+id/tvTripAvg"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="0 km/h"
+                                    android:textColor="#D8EAE0"
+                                    android:textSize="@dimen/hud_text_trip" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:drawableStart="@drawable/ic_trip_clock"
-                                android:drawablePadding="3dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
                                 android:gravity="center_vertical|end"
-                                android:maxLines="1"
-                                android:text="00:00"
-                                android:textColor="#D8EAE0"
-                                android:textSize="@dimen/hud_text_trip" />
+                                android:orientation="horizontal">
+
+                                <ImageView
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_trip_clock" />
+
+                                <TextView
+                                    android:id="@+id/tvTripTime"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="00:00"
+                                    android:textColor="#D8EAE0"
+                                    android:textSize="@dimen/hud_text_trip" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </com.puy.matrixcarlauncher.HudCardView>
@@ -1762,6 +1801,88 @@
                                 android:textSize="12sp"
                                 app:icon="@drawable/ic_music_note"
                                 app:iconSize="16dp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:text="@string/settings_section_split"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="14sp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickSplitLeft"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="Left: Maps"
+                                    android:textSize="12sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSwapSplit"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="48dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginHorizontal="6dp"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:paddingHorizontal="0dp"
+                                    android:text="⇄"
+                                    android:textSize="15sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnPickSplitRight"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:maxLines="1"
+                                    android:text="Right: YT Music"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnLaunchSplitNow"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_bold"
+                                    android:text="@string/split_launch_now"
+                                    android:textSize="12sp"
+                                    app:icon="@drawable/ic_split_screen"
+                                    app:iconSize="16dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnGrantSplitAccess"
+                                    style="?attr/materialButtonOutlinedStyle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/chakra_petch_medium"
+                                    android:text="@string/split_grant_access"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
 
                             <LinearLayout
                                 android:layout_width="match_parent"
