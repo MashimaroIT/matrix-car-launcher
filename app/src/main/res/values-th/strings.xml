@@ -116,6 +116,8 @@
     <string name="split_grant_access">เปิดสิทธิ์แบ่งจอ</string>
     <string name="apps_title_split_left">เลือกแอปฝั่งซ้าย / แอปแรก</string>
     <string name="apps_title_split_right">เลือกแอปฝั่งขวา / แอปที่สอง</string>
+    <string name="dock_split_label">2 จอ</string>
+    <string name="settings_switch_dock4_split">ใช้ปุ่มลัดที่ 4 บน Dock เป็นปุ่มแบ่ง 2 จอ</string>
     <string name="dock_shortcut_saved">ตั้งปุ่มลัดเป็น %s แล้ว</string>
     <string name="app_not_found_hint">ไม่พบแอป %s ในเครื่อง (กดค้างปุ่มเพื่อเลือกแอปอื่นได้ค่ะ)</string>
     <string name="dock_pick_btn_fmt">ปุ่ม %1$d: %2$s</string>

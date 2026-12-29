@@ -209,6 +209,10 @@ class LauncherPrefs(context: Context) {
         get() = prefs.getString(KEY_SPLIT_RIGHT, "com.google.android.apps.youtube.music") ?: "com.google.android.apps.youtube.music"
         set(value) = prefs.edit().putString(KEY_SPLIT_RIGHT, value).apply()
 
+    var dockSlot4IsSplit: Boolean
+        get() = prefs.getBoolean(KEY_DOCK4_IS_SPLIT, true)
+        set(value) = prefs.edit().putBoolean(KEY_DOCK4_IS_SPLIT, value).apply()
+
     // --- Weather Cache ---
     fun saveWeatherCache(snap: WeatherSnapshot) {
         prefs.edit()
@@ -302,5 +306,6 @@ class LauncherPrefs(context: Context) {
         private const val KEY_WEATHER_TS = "weather_ts"
         private const val KEY_SPLIT_LEFT = "split_left_pkg"
         private const val KEY_SPLIT_RIGHT = "split_right_pkg"
+        private const val KEY_DOCK4_IS_SPLIT = "dock4_is_split"
     }
 }

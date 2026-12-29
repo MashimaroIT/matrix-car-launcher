@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var lastTripSaveElapsedMs = 0L
 
     private var editingDockSlot: Int? = null
+    private var returnToSettingsAfterPick = false
     private var suppressSettingsListeners = false
     private var isResumedState = false
     private var isWindowFocused = false
@@ -831,6 +832,12 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             prefs.autoZenWakeOnMedia = checked
         }
 
+        binding.switchDock4Split.setOnCheckedChangeListener { _, checked ->
+            if (suppressSettingsListeners) return@setOnCheckedChangeListener
+            prefs.dockSlot4IsSplit = checked
+            refreshDockSlots()
+            applyDockStyle(prefs.dockStyle)
+        }
         binding.switchZenShowMedia.setOnCheckedChangeListener { _, checked ->
             if (suppressSettingsListeners) return@setOnCheckedChangeListener
             prefs.zenShowMediaLabel = checked
@@ -867,31 +874,31 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         binding.btnPickDock0.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 0)
+            openAllAppsDrawer(forDockSlot = 0, returnToSettings = true)
         }
         binding.btnPickDock1.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 1)
+            openAllAppsDrawer(forDockSlot = 1, returnToSettings = true)
         }
         binding.btnPickDock2.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 2)
+            openAllAppsDrawer(forDockSlot = 2, returnToSettings = true)
         }
         binding.btnPickDock3.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 4)
+            openAllAppsDrawer(forDockSlot = 4, returnToSettings = true)
         }
         binding.btnPickDefaultMusic.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 3)
+            openAllAppsDrawer(forDockSlot = 3, returnToSettings = true)
         }
         binding.btnPickSplitLeft.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 10)
+            openAllAppsDrawer(forDockSlot = 10, returnToSettings = true)
         }
         binding.btnPickSplitRight.setOnClickListener {
             binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 11)
+            openAllAppsDrawer(forDockSlot = 11, returnToSettings = true)
         }
         binding.btnSwapSplit.setOnClickListener {
             val left = prefs.splitLeftPackage
@@ -1114,11 +1121,21 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         dockViews.forEachIndexed { idx, view ->
             val def = dockDefaults[idx]
             view.setOnClickListener {
-                val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
-                launchPackage(pkg, def.fallbackLabel)
+                if (idx == 3 && prefs.dockSlot4IsSplit) {
+                    SplitScreenBackend.launchPair(this, prefs.splitLeftPackage, prefs.splitRightPackage)
+                } else {
+                    val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
+                    launchPackage(pkg, def.fallbackLabel)
+                }
             }
             view.setOnLongClickListener {
-                openAllAppsDrawer(forDockSlot = def.slotIndex)
+                if (idx == 3 && prefs.dockSlot4IsSplit) {
+                    syncSettingsUi()
+                    selectSettingsTab(2)
+                    binding.overlaySettings.visibility = View.VISIBLE
+                } else {
+                    openAllAppsDrawer(forDockSlot = def.slotIndex)
+                }
                 true
             }
         }
@@ -1298,6 +1315,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchAutoZenWake.isChecked = prefs.autoZenWakeOnMedia
             binding.switchAutoZenWake.visibility = if (onlyNoMedia) View.VISIBLE else View.GONE
             binding.switchZenShowMedia.isChecked = prefs.zenShowMediaLabel
+            binding.switchDock4Split.isChecked = prefs.dockSlot4IsSplit
             checkChipByTag(binding.chipGroupLanguage, getSelectedLanguageSetting())
             checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
             checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
@@ -1464,7 +1482,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.switchAmbientFlow,
             binding.switchStartupSweep,
             binding.switchAutoZenWake,
-            binding.switchZenShowMedia
+            binding.switchZenShowMedia,
+            binding.switchDock4Split
         )
         switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
 
@@ -1481,6 +1500,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         applyDockStyle(prefs.dockStyle)
+        if (prefs.dockSlot4IsSplit) {
+            binding.dockIcon3.setColorFilter(primary)
+        }
         syncHudEffectsTicker()
     }
 
@@ -1885,16 +1907,35 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         slots.forEachIndexed { idx, (_, iconView, labelView) ->
             val def = dockDefaults[idx]
             val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
-            try {
-                val appInfo = pm.getApplicationInfo(pkg, 0)
-                val appLabel = pm.getApplicationLabel(appInfo).toString()
-                iconView.setImageDrawable(pm.getApplicationIcon(appInfo))
-                labelView.text = appLabel
-                settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
-            } catch (_: Exception) {
-                iconView.setImageResource(android.R.drawable.sym_def_app_icon)
-                labelView.text = def.fallbackLabel
-                settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
+            if (idx == 3 && prefs.dockSlot4IsSplit) {
+                iconView.setImageResource(R.drawable.ic_split_screen)
+                iconView.setColorFilter(currentTheme.primaryColor)
+                iconView.setBackgroundResource(R.drawable.bg_dock_icon_badge)
+                val pad = (resources.displayMetrics.density * 11f).toInt()
+                iconView.setPadding(pad, pad, pad, pad)
+                labelView.text = getString(R.string.dock_split_label)
+                try {
+                    val appInfo = pm.getApplicationInfo(pkg, 0)
+                    val appLabel = pm.getApplicationLabel(appInfo).toString()
+                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
+                } catch (_: Exception) {
+                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
+                }
+            } else {
+                iconView.clearColorFilter()
+                iconView.background = null
+                iconView.setPadding(0, 0, 0, 0)
+                try {
+                    val appInfo = pm.getApplicationInfo(pkg, 0)
+                    val appLabel = pm.getApplicationLabel(appInfo).toString()
+                    iconView.setImageDrawable(pm.getApplicationIcon(appInfo))
+                    labelView.text = appLabel
+                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
+                } catch (_: Exception) {
+                    iconView.setImageResource(android.R.drawable.sym_def_app_icon)
+                    labelView.text = def.fallbackLabel
+                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
+                }
             }
         }
 
@@ -1961,8 +2002,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMediaDur.text = formatDurationMs(state.durationMs)
     }
 
-    private fun openAllAppsDrawer(forDockSlot: Int?) {
+    private fun openAllAppsDrawer(forDockSlot: Int?, returnToSettings: Boolean = false) {
         editingDockSlot = forDockSlot
+        returnToSettingsAfterPick = returnToSettings
         binding.tvAppsDrawerTitle.text = when (forDockSlot) {
             0, 1, 2 -> getString(R.string.apps_title_dock, forDockSlot + 1)
             4 -> getString(R.string.apps_title_dock, 4)
@@ -1976,8 +2018,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     }
 
     private fun closeAllAppsDrawer() {
+        val shouldReturn = returnToSettingsAfterPick
         editingDockSlot = null
+        returnToSettingsAfterPick = false
         binding.overlayAllApps.visibility = View.GONE
+        if (shouldReturn) {
+            syncSettingsUi()
+            selectSettingsTab(currentSettingsTab)
+            binding.overlaySettings.visibility = View.VISIBLE
+        }
     }
 
     private fun loadInstalledLaunchableApps(): List<AppEntry> {
