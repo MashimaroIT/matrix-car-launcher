@@ -2,6 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
+        <activity
+            android:name=".SplitPairActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:taskAffinity="com.puy.matrixcarlauncher.split"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+
         <service
             android:name=".CarMediaNotificationService"
             android:exported="true"

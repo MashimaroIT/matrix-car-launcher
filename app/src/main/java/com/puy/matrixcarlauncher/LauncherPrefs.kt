@@ -79,6 +79,23 @@ class LauncherPrefs(context: Context) {
         get() = CarHudTheme.fromId(prefs.getString(KEY_NIGHT_THEME, CarHudTheme.MATRIX_GREEN.id))
         set(value) = prefs.edit().putString(KEY_NIGHT_THEME, value.id).apply()
 
+    // 0 = follow the theme default, otherwise 40..100 percent
+    private var cardOpacityOverride: Int
+        get() = prefs.getInt(KEY_CARD_OPACITY, 0)
+        set(value) = prefs.edit().putInt(KEY_CARD_OPACITY, value).apply()
+
+    fun resolveCardOpacityPct(theme: CarHudTheme): Int =
+        cardOpacityOverride.takeIf { it > 0 }?.coerceIn(MIN_CARD_OPACITY, 100) ?: theme.defaultCardOpacityPct
+
+    fun setCardOpacityPct(pct: Int) {
+        cardOpacityOverride = pct.coerceIn(MIN_CARD_OPACITY, 100)
+    }
+
+    /** "My colors" slots; null = empty. */
+    fun getSavedHue(slot: Int): Int? = prefs.getInt("saved_hue_$slot", -1).takeIf { it in 0..359 }
+
+    fun setSavedHue(slot: Int, hue: Int) = prefs.edit().putInt("saved_hue_$slot", hue).apply()
+
     var eqStyle: EqStyle
         get() = EqStyle.fromId(prefs.getString(KEY_EQ_STYLE, EqStyle.RETRO_PEAK.id))
         set(value) = prefs.edit().putString(KEY_EQ_STYLE, value.id).apply()
@@ -267,6 +284,8 @@ class LauncherPrefs(context: Context) {
         private const val KEY_AUTO_DAY_NIGHT = "auto_day_night_theme"
         private const val KEY_DAY_THEME = "day_theme_id"
         private const val KEY_NIGHT_THEME = "night_theme_id"
+        private const val KEY_CARD_OPACITY = "card_opacity_pct"
+        const val MIN_CARD_OPACITY = 40
         private const val KEY_EQ_STYLE = "eq_style"
         private const val KEY_EQ_COLOR = "eq_color_mode"
         private const val KEY_DOCK_STYLE = "dock_style"

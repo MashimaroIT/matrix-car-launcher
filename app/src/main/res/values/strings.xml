@@ -15,9 +15,7 @@
     <string name="bt_off">BT OFF</string>
 
     <!-- Left Card: GPS Telemetry + Trip -->
-    <string name="telemetry_header">GPS TELEMETRY</string>
     <string name="max_speed_label">MAX SPEED</string>
-    <string name="direction_label">DIRECTION</string>
     <string name="altitude_label">ALTITUDE</string>
     <string name="compass_standing">Standing by</string>
     <string name="speed_unit_kmh">km/h</string>
@@ -29,7 +27,6 @@
 
     <string name="trip_label">TRIP</string>
     <string name="trip_avg_label">AVG</string>
-    <string name="trip_time_label">TIME</string>
     <string name="trip_dist_km">%.1f km</string>
     <string name="trip_reset_title">Reset Trip Computer?</string>
     <string name="trip_reset_message">Clear accumulated trip distance, average speed, and driving time?</string>
@@ -52,7 +49,6 @@
     <string name="weather_place_fallback">Current Location</string>
     <string name="weather_tap_refresh">Tap to update weather</string>
     <string name="weather_wait_gps">Waiting for GPS signal to fetch weather</string>
-    <string name="weather_details_fmt">Humidity %1$d%% • Wind %2$d km/h • Feels %3$d°</string>
     <string name="wmo_clear">Clear Sky</string>
     <string name="wmo_partly_cloudy">Partly Cloudy</string>
     <string name="wmo_overcast">Overcast</string>
@@ -64,7 +60,6 @@
     <string name="wmo_normal">Fair Weather</string>
 
     <!-- Right Card: Media -->
-    <string name="media_header">MEDIA &amp; AUDIO HUD</string>
     <string name="media_source_playing">PLAYING</string>
     <string name="media_source_audio">AUDIO</string>
     <string name="media_source_idle">MEDIA</string>
@@ -90,7 +85,6 @@
     <string name="dock_style_floating_icon">Icons Only</string>
     <string name="dock_style_glass">Glass Dock</string>
     <string name="btn_close">Close ✕</string>
-    <string name="btn_done">Done ✕</string>
     <string name="btn_cancel">Cancel</string>
 
     <string name="apps_title_all">All Installed Apps (Tap to Launch)</string>
@@ -99,54 +93,39 @@
     <string name="media_no_session_title">No Music App Active</string>
     <string name="media_no_session_hint_fmt">Tap ▶ or this card to open %s</string>
     <string name="media_opening_player_fmt">Opening %s…</string>
-    <string name="settings_default_music_btn_fmt">Default Music App: %s</string>
     <string name="weather_rain_prob_fmt">Rain %d%%</string>
     <string name="weather_pm25_fmt">PM2.5: %d</string>
-    <string name="dimmer_toast_fmt">Screen Dimmer: %s</string>
     <string name="split_service_label">Matrix Car HUD+ Split Screen</string>
     <string name="split_service_desc">Triggers Android Split-Screen mode so paired apps (e.g. Maps + YouTube Music) open side-by-side in one tap.</string>
+    <string name="split_same_app">Choose two different apps for split screen</string>
     <string name="split_missing_app">One of the paired apps is not installed.</string>
     <string name="split_need_perm">Please enable Matrix Car HUD+ Split Screen in Accessibility Settings first.</string>
     <string name="split_safe_hint">Safe edition cannot auto-toggle split screen. Use FullMedia edition or system Recents menu.</string>
     <string name="split_failed">Unable to open split screen on this device.</string>
-    <string name="settings_section_split">Split-Screen Paired Apps</string>
-    <string name="split_pick_left_fmt">Left: %s</string>
-    <string name="split_pick_right_fmt">Right: %s</string>
-    <string name="split_launch_now">Open Split-Screen Now</string>
-    <string name="split_grant_access">Enable Split Permission</string>
+    <string name="settings_section_split">Split screen</string>
+    <string name="split_launch_now">Open split screen now</string>
     <string name="apps_title_split_left">Select Left / First App for Split-Screen</string>
     <string name="apps_title_split_right">Select Right / Second App for Split-Screen</string>
     <string name="dock_split_label">Split</string>
-    <string name="settings_switch_dock4_split">Use Dock Slot #4 as Split-Screen button</string>
-    <string name="settings_btn_battery_opt">Battery Optimization</string>
-    <string name="settings_btn_music_app_info">Music App Info (Battery)</string>
+    <string name="settings_switch_dock4_split">Use button 4 for split screen</string>
+    <string name="settings_btn_battery_opt">Battery optimization</string>
+    <string name="settings_btn_music_app_info">Music app battery settings</string>
     <string name="dock_shortcut_saved">Shortcut set to %s</string>
     <string name="app_not_found_hint">%s not found (long-press button to pick another app)</string>
-    <string name="dock_pick_btn_fmt">Btn %1$d: %2$s</string>
 
     <!-- Settings Panel -->
-    <string name="settings_title">Matrix Car HUD Settings</string>
-    <string name="settings_tab_appearance">Appearance &amp; Themes</string>
-    <string name="settings_tab_driving">Driving &amp; Screensaver</string>
-    <string name="settings_tab_system">System &amp; Shortcuts</string>
-    <string name="settings_cockpit_hint">Cockpit Header Title (blank = Auto by Theme)</string>
-    <string name="settings_section_theme">HUD Color Theme (Default: Matrix Green)</string>
-    <string name="settings_switch_auto_theme">Auto Day / Night Theme (06:00 – 18:00)</string>
-    <string name="settings_day_theme_label">Day Theme (06:00 – 17:59)</string>
-    <string name="settings_night_theme_label">Night Theme (18:00 – 05:59)</string>
-    <string name="settings_auto_theme_disabled_toast">Auto Day/Night turned off (manual theme selected)</string>
+    <string name="settings_switch_auto_theme">Day / night themes</string>
 
-    <string name="settings_section_eq_style">Equalizer Style</string>
-    <string name="settings_section_eq_color">Equalizer Color</string>
-    <string name="settings_section_dock_style">Bottom Dock Style</string>
+    <string name="settings_section_eq_style">Style</string>
+    <string name="settings_section_eq_color">Color</string>
+    <string name="settings_section_dock_style">Dock style</string>
 
-    <string name="settings_section_visuals">Effects &amp; Driving Aids</string>
-    <string name="settings_switch_matrix_rain">Animated Background (Matrix Rain / Tron 3D Grid)</string>
-    <string name="settings_switch_ambient_flow">Ambient Light Border Flow (Rainbow RGB — Off = Smooth Static)</string>
-    <string name="settings_rain_speed_label">Background Effect Speed</string>
-    <string name="settings_switch_startup_sweep">Ignition Gauge Sweep on Startup / Wake</string>
+    <string name="settings_switch_matrix_rain">Animated background</string>
+    <string name="settings_switch_ambient_flow">Flowing border lights</string>
+    <string name="settings_rain_speed_label">Background speed</string>
+    <string name="settings_switch_startup_sweep">Sweep the gauge on startup</string>
 
-    <string name="settings_section_speed_limit">Speed Limit Alert (km/h)</string>
+    <string name="settings_section_speed_limit">Speed limit alert</string>
     <string name="speed_limit_off">Off</string>
     <string name="speed_limit_custom">Custom</string>
     <string name="speed_limit_custom_fmt">Custom (%d)</string>
@@ -154,36 +133,32 @@
     <string name="speed_limit_dialog_hint">Enter speed between 20 – 220 km/h (0 = Off)</string>
     <string name="speed_limit_invalid">Please enter a valid number (0 or 20–220)</string>
 
-    <string name="settings_section_dimmer">Night Screen Dimmer (In-App Overlay, Safe with Car ILL)</string>
-    <string name="dimmer_0">0% (Normal)</string>
+    <string name="settings_section_dimmer">Dim the screen</string>
+    <string name="dimmer_0">Off</string>
     <string name="dimmer_30">30%</string>
     <string name="dimmer_55">55%</string>
 
-    <string name="settings_section_locale_units">Language, Time &amp; Temperature</string>
+    <string name="settings_section_locale_units">Language and units</string>
     <string name="settings_lang_label">Language</string>
-    <string name="lang_auto">System (Auto)</string>
-    <string name="lang_th">ไทย (TH)</string>
-    <string name="lang_en">English (EN)</string>
+    <string name="lang_auto">Same as device</string>
+    <string name="lang_th">ไทย</string>
+    <string name="lang_en">English</string>
     <string name="time_24h">24h</string>
-    <string name="time_12h">12h (AM/PM)</string>
+    <string name="time_12h">12h</string>
     <string name="temp_c">°C</string>
     <string name="temp_f">°F</string>
 
-    <string name="settings_section_dock">Customize Bottom Dock (or Long-Press Dock Buttons)</string>
-    <string name="settings_btn_gps_perm">GPS Permission</string>
-    <string name="settings_btn_media_perm">Song Title Access</string>
-    <string name="settings_btn_car_settings">Car Settings</string>
-    <string name="settings_btn_default_home">Switch / Set Home</string>
+    <string name="settings_section_dock">Bottom dock</string>
+    <string name="settings_btn_car_settings">Android settings</string>
     <string name="settings_choose_home_title">Select Home Launcher</string>
     <string name="settings_cannot_open_android">Cannot open system settings</string>
 
-    <string name="settings_btn_crash_log">⚠ Recent Error Log Found (Tap to View)</string>
+    <string name="settings_btn_crash_log">View latest error</string>
     <string name="crash_log_title">Latest Error Log</string>
     <string name="crash_log_empty">No error history</string>
     <string name="crash_log_clear">Clear History</string>
 
     <!-- In-App OTA Update -->
-    <string name="settings_btn_check_update">Check for App Updates (v%s)</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_up_to_date">You are already on the latest version (v%s).</string>
     <string name="update_available_title">Update Available: v%s</string>
@@ -208,21 +183,21 @@
 
     <string name="zen_restore_hint">[ TAP SCREEN TO RETURN ]</string>
 
-    <string name="settings_section_auto_zen">Auto Screen Saver</string>
+    <string name="settings_section_auto_zen">Screen saver</string>
     <string name="auto_zen_off">Off</string>
     <string name="auto_zen_15s">15s</string>
     <string name="auto_zen_30s">30s</string>
     <string name="auto_zen_1m">1m</string>
     <string name="auto_zen_2m">2m</string>
     <string name="auto_zen_5m">5m</string>
-    <string name="settings_auto_zen_condition_label">Activation Trigger</string>
-    <string name="auto_zen_cond_no_media">Only when no music playing</string>
-    <string name="auto_zen_cond_always">Always when screen idle</string>
-    <string name="settings_auto_zen_mode_label">Screensaver Style</string>
-    <string name="auto_zen_mode_minimal">Time + Speed (Minimal)</string>
-    <string name="auto_zen_mode_pure">Background Only (Pure)</string>
-    <string name="settings_switch_auto_zen_wake">Auto-restore dashboard when music starts playing</string>
-    <string name="settings_switch_zen_show_media">Show playing track / audio label under clock</string>
+    <string name="settings_auto_zen_condition_label">When</string>
+    <string name="auto_zen_cond_no_media">Only when no music is playing</string>
+    <string name="auto_zen_cond_always">Always, even with music</string>
+    <string name="settings_auto_zen_mode_label">Show</string>
+    <string name="auto_zen_mode_minimal">Time and speed</string>
+    <string name="auto_zen_mode_pure">Background only</string>
+    <string name="settings_switch_auto_zen_wake">Return when music starts</string>
+    <string name="settings_switch_zen_show_media">Show song title while resting</string>
     <string name="zen_media_playing_short">Playing Audio / Music</string>
 
     <string name="eq_style_bars">Classic Bars</string>
@@ -234,4 +209,67 @@
     <string name="eq_color_theme">Follow Theme</string>
     <string name="eq_color_hifi">Hi-Fi Green-Yellow-Red</string>
     <string name="eq_color_rainbow">Rainbow RGB</string>
+
+    <!-- Settings pages -->
+    <string name="settings_page_theme">Theme</string>
+    <string name="settings_page_music">Music &amp; EQ</string>
+    <string name="settings_page_driving">Driving</string>
+    <string name="settings_page_screen">Screen</string>
+    <string name="settings_page_shortcuts">Shortcuts</string>
+    <string name="settings_page_system">System</string>
+    <string name="settings_back">Back to home</string>
+    <string name="settings_edit_day">Day 06:00–18:00</string>
+    <string name="settings_edit_night">Night 18:00–06:00</string>
+    <string name="settings_common_colors">Popular colors</string>
+    <string name="settings_hue">Drag to pick any hue</string>
+    <string name="settings_hue_prev">Previous hue</string>
+    <string name="settings_hue_next">Next hue</string>
+    <string name="settings_my_colors">My colors</string>
+    <string name="settings_my_colors_hint">Tap an empty slot to save, hold to replace</string>
+    <string name="settings_my_colors_empty">Empty color slot %d</string>
+    <string name="settings_my_colors_slot">Saved color %d</string>
+    <string name="settings_my_colors_saved">Color saved</string>
+    <string name="settings_my_colors_unsupported">Pick a single color first. Tron and Rainbow cannot be saved here.</string>
+    <string name="settings_special_themes">Special themes</string>
+    <string name="settings_group_theme_options">Display options</string>
+    <string name="settings_auto_theme_hint">Switches at 06:00 and 18:00</string>
+    <string name="settings_card_opacity">Card opacity</string>
+    <string name="settings_card_opacity_hint">Lower shows more background</string>
+    <string name="settings_matrix_rain_hint">Matrix rain or Tron grid</string>
+    <string name="settings_ambient_flow_hint">Uses more processing power</string>
+    <string name="settings_cockpit_title">Text above the clock</string>
+    <string name="settings_cockpit_auto">Follow theme</string>
+    <string name="settings_group_eq">Equalizer</string>
+    <string name="settings_group_music_app">Music app</string>
+    <string name="settings_default_music">Default music app</string>
+    <string name="settings_music_app_info_hint">Choose Unrestricted if music stops by itself</string>
+    <string name="settings_speed_limit_hint">The speed card flashes red above this speed</string>
+    <string name="settings_group_brightness">Brightness</string>
+    <string name="settings_dimmer_hint">Only inside this app</string>
+    <string name="settings_auto_zen_delay">Start after</string>
+    <string name="settings_dock_slot_fmt">Button %d</string>
+    <string name="settings_split_left">Left app</string>
+    <string name="settings_split_right">Right app</string>
+    <string name="settings_split_swap">Swap sides</string>
+    <string name="settings_time_format">Time format</string>
+    <string name="settings_temp_unit">Temperature</string>
+    <string name="settings_group_permissions">Permissions</string>
+    <string name="settings_perm_home">Use as home screen</string>
+    <string name="settings_perm_gps">GPS location</string>
+    <string name="settings_perm_media">Read song titles</string>
+    <string name="settings_perm_split">Control split screen</string>
+    <string name="settings_status_on">On</string>
+    <string name="settings_status_off">Not yet</string>
+    <string name="settings_group_device">Device and app</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="theme_custom">Custom color</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_orange">Orange</string>
+    <string name="trip_distance_label">Trip distance</string>
+    <string name="trip_average_label">Average</string>
+    <string name="trip_time_label">Drive time</string>
+    <string name="settings_zen_now">Start screen saver now</string>
+    <string name="settings_zen_now_hint">Or hold the clock on the home screen</string>
 </resources>

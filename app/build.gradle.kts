@@ -11,8 +11,8 @@ android {
         applicationId = "com.puy.matrixcarlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 27
-        versionName = "2.9.4"
+        versionCode = 28
+        versionName = "2.10.0"
     }
 
     val signingKeystorePath = System.getenv("SIGNING_KEYSTORE_PATH")

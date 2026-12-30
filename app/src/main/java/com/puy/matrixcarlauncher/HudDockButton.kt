@@ -141,12 +141,12 @@ class HudDockButton @JvmOverloads constructor(
                 borderPaint.strokeWidth = density * 1.6f
                 canvas.drawRoundRect(rect, corner, corner, borderPaint)
 
-                neonCorePaint.color = theme.headColor
+                neonCorePaint.color = theme.edgeColor
                 neonCorePaint.strokeWidth = density * 0.7f
                 canvas.drawRoundRect(rect, corner, corner, neonCorePaint)
 
                 // Monochrome Tron bottom light rail (ice-white highlight)
-                neonCorePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.headColor, 0.75f)
+                neonCorePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.edgeColor, 0.75f)
                 neonCorePaint.strokeWidth = density * 1.8f
                 canvas.drawLine(w * 0.24f, h - inset, w * 0.76f, h - inset, neonCorePaint)
             } else if (theme.isRainbow) {

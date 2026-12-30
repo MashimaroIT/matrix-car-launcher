@@ -15,10 +15,8 @@
     <string name="bt_off">BT OFF</string>
 
     <!-- Left Card: GPS Telemetry + Trip -->
-    <string name="telemetry_header">GPS TELEMETRY</string>
-    <string name="max_speed_label">MAX SPEED</string>
-    <string name="direction_label">DIRECTION</string>
-    <string name="altitude_label">ALTITUDE</string>
+    <string name="max_speed_label">เร็วสุด</string>
+    <string name="altitude_label">ความสูง</string>
     <string name="compass_standing">รอเคลื่อนที่</string>
     <string name="speed_unit_kmh">km/h</string>
     <string name="speed_unit_kmh_upper">KM/H</string>
@@ -29,7 +27,6 @@
 
     <string name="trip_label">TRIP</string>
     <string name="trip_avg_label">AVG</string>
-    <string name="trip_time_label">TIME</string>
     <string name="trip_dist_km">%.1f km</string>
     <string name="trip_reset_title">รีเซ็ตข้อมูลทริป?</string>
     <string name="trip_reset_message">ต้องการล้างระยะทางทริป ความเร็วเฉลี่ย และเวลาขับขี่สะสมใช่ไหมคะ?</string>
@@ -52,7 +49,6 @@
     <string name="weather_place_fallback">ตำแหน่งปัจจุบัน</string>
     <string name="weather_tap_refresh">แตะเพื่ออัปเดตสภาพอากาศ</string>
     <string name="weather_wait_gps">กำลังรอสัญญาณ GPS เพื่อดึงสภาพอากาศ</string>
-    <string name="weather_details_fmt">ชื้น %1$d%% • ลม %2$d km/h • รู้สึก %3$d°</string>
     <string name="wmo_clear">ท้องฟ้าแจ่มใส</string>
     <string name="wmo_partly_cloudy">มีเมฆบางส่วน</string>
     <string name="wmo_overcast">มีเมฆมาก</string>
@@ -64,10 +60,9 @@
     <string name="wmo_normal">อากาศปกติ</string>
 
     <!-- Right Card: Media -->
-    <string name="media_header">MEDIA &amp; AUDIO HUD</string>
-    <string name="media_source_playing">PLAYING</string>
-    <string name="media_source_audio">AUDIO</string>
-    <string name="media_source_idle">MEDIA</string>
+    <string name="media_source_playing">กำลังเล่น</string>
+    <string name="media_source_audio">เสียง</string>
+    <string name="media_source_idle">สื่อ</string>
     <string name="media_playing_title">กำลังเล่นเสียง / เพลงอยู่</string>
     <string name="media_ready_title">พร้อมควบคุมสื่อ</string>
     <string name="media_safe_hint">กด ⏮ ⏯ ⏭ หรือเปิด YT Music ด้านล่าง</string>
@@ -90,7 +85,6 @@
     <string name="dock_style_floating_icon">ไอคอนล้วนใหญ่</string>
     <string name="dock_style_glass">Glass Dock</string>
     <string name="btn_close">ปิด ✕</string>
-    <string name="btn_done">เสร็จสิ้น ✕</string>
     <string name="btn_cancel">ยกเลิก</string>
 
     <string name="apps_title_all">แอปทั้งหมดในเครื่อง (กดเพื่อเปิด)</string>
@@ -99,54 +93,39 @@
     <string name="media_no_session_title">ยังไม่พบแอปเพลงที่เปิดอยู่</string>
     <string name="media_no_session_hint_fmt">กด ▶ หรือแตะการ์ดนี้เพื่อเปิด %s</string>
     <string name="media_opening_player_fmt">กำลังเปิด %s…</string>
-    <string name="settings_default_music_btn_fmt">แอปเพลงเริ่มต้น: %s</string>
     <string name="weather_rain_prob_fmt">โอกาสฝน %d%%</string>
     <string name="weather_pm25_fmt">PM2.5: %d</string>
-    <string name="dimmer_toast_fmt">หรี่แสงหน้าจอ: %s</string>
     <string name="split_service_label">Matrix Car HUD+ แบ่ง 2 หน้าจอ</string>
     <string name="split_service_desc">ใช้สำหรับกดปุ่มเดียวเปิดแอปคู่แบบแบ่งครึ่งหน้าจอ (เช่น Maps + YouTube Music) โดยไม่อ่านข้อมูลหน้าจอ</string>
+    <string name="split_same_app">เลือกแอปซ้ายกับขวาให้เป็นคนละแอปก่อนค่ะ</string>
     <string name="split_missing_app">ไม่พบแอปใดแอปหนึ่งที่เลือกไว้ในเครื่อง</string>
     <string name="split_need_perm">กรุณาเปิดสิทธิ์ Matrix Car HUD+ แบ่ง 2 หน้าจอ ในหน้าการเข้าถึง (Accessibility) ก่อนค่ะ</string>
     <string name="split_safe_hint">รุ่น Safe ไม่รองรับสั่งแบ่งจออัตโนมัติ แนะนำใช้รุ่น FullMedia หรือกดแบ่งจากหน้าแอปล่าสุดค่ะ</string>
     <string name="split_failed">ไม่สามารถเปิดโหมดแบ่ง 2 หน้าจอบนอุปกรณ์นี้ได้</string>
-    <string name="settings_section_split">เปิดแอปคู่แบ่ง 2 หน้าจอ (Split-Screen)</string>
-    <string name="split_pick_left_fmt">ซ้าย: %s</string>
-    <string name="split_pick_right_fmt">ขวา: %s</string>
-    <string name="split_launch_now">เปิดแบ่ง 2 จอทันที</string>
-    <string name="split_grant_access">เปิดสิทธิ์แบ่งจอ</string>
+    <string name="settings_section_split">แบ่ง 2 จอ</string>
+    <string name="split_launch_now">เปิดแบ่ง 2 จอตอนนี้</string>
     <string name="apps_title_split_left">เลือกแอปฝั่งซ้าย / แอปแรก</string>
     <string name="apps_title_split_right">เลือกแอปฝั่งขวา / แอปที่สอง</string>
     <string name="dock_split_label">2 จอ</string>
-    <string name="settings_switch_dock4_split">ใช้ปุ่มลัดที่ 4 บน Dock เป็นปุ่มแบ่ง 2 จอ</string>
-    <string name="settings_btn_battery_opt">ตั้งค่าแบตเตอรี่ (ทั้งหมด)</string>
-    <string name="settings_btn_music_app_info">ข้อมูลแอปเพลง (ตั้งไม่จำกัด)</string>
+    <string name="settings_switch_dock4_split">ใช้ปุ่มที่ 4 เป็นปุ่มแบ่ง 2 จอ</string>
+    <string name="settings_btn_battery_opt">การประหยัดแบตเตอรี่</string>
+    <string name="settings_btn_music_app_info">ตั้งค่าแบตเตอรี่ของแอปเพลง</string>
     <string name="dock_shortcut_saved">ตั้งปุ่มลัดเป็น %s แล้ว</string>
     <string name="app_not_found_hint">ไม่พบแอป %s ในเครื่อง (กดค้างปุ่มเพื่อเลือกแอปอื่นได้ค่ะ)</string>
-    <string name="dock_pick_btn_fmt">ปุ่ม %1$d: %2$s</string>
 
     <!-- Settings Panel -->
-    <string name="settings_title">ตั้งค่า Matrix Car HUD</string>
-    <string name="settings_tab_appearance">หน้าตาและธีม</string>
-    <string name="settings_tab_driving">การขับขี่และพักจอ</string>
-    <string name="settings_tab_system">ระบบและปุ่มลัด</string>
-    <string name="settings_cockpit_hint">หัวข้อบนหน้าปัดนาฬิกา (เว้นว่าง = เปลี่ยนตามธีมอัตโนมัติ)</string>
-    <string name="settings_section_theme">โทนสีหน้าปัด (ค่าเริ่มต้น: Matrix Green)</string>
-    <string name="settings_switch_auto_theme">สลับธีม กลางวัน / กลางคืน อัตโนมัติ (06:00 – 18:00)</string>
-    <string name="settings_day_theme_label">ธีมกลางวัน (06:00 – 17:59)</string>
-    <string name="settings_night_theme_label">ธีมกลางคืน (18:00 – 05:59)</string>
-    <string name="settings_auto_theme_disabled_toast">ปิดโหมด Auto Day/Night แล้ว (ใช้ธีมที่เลือกเอง)</string>
+    <string name="settings_switch_auto_theme">สลับธีมกลางวัน / กลางคืน</string>
 
-    <string name="settings_section_eq_style">รูปแบบแท่ง EQ (Equalizer Style)</string>
-    <string name="settings_section_eq_color">สีของ EQ (Equalizer Color)</string>
-    <string name="settings_section_dock_style">รูปแบบแถบ Dock ด้านล่าง</string>
+    <string name="settings_section_eq_style">รูปแบบ</string>
+    <string name="settings_section_eq_color">สี</string>
+    <string name="settings_section_dock_style">รูปแบบแถบ</string>
 
-    <string name="settings_section_visuals">เอฟเฟกต์ &amp; ระบบช่วยขับขี่</string>
-    <string name="settings_switch_matrix_rain">เปิดแอนิเมชันพื้นหลัง (Matrix Rain / Tron 3D Grid)</string>
-    <string name="settings_switch_ambient_flow">วิ่งแสงขอบ Ambient Light (ธีม Rainbow RGB — ปิด = รุ้งนิ่งลื่นสุด)</string>
-    <string name="settings_rain_speed_label">ความเร็วเอฟเฟกต์พื้นหลัง</string>
-    <string name="settings_switch_startup_sweep">กวาดไมล์ตอนเปิดแอป / จอตื่นจาก Sleep</string>
+    <string name="settings_switch_matrix_rain">พื้นหลังเคลื่อนไหว</string>
+    <string name="settings_switch_ambient_flow">ไฟขอบการ์ดวิ่ง</string>
+    <string name="settings_rain_speed_label">ความเร็วพื้นหลัง</string>
+    <string name="settings_switch_startup_sweep">กวาดเข็มไมล์ตอนเปิดจอ</string>
 
-    <string name="settings_section_speed_limit">แจ้งเตือนความเร็วเกินกำหนด (km/h)</string>
+    <string name="settings_section_speed_limit">เตือนเมื่อขับเร็วเกิน</string>
     <string name="speed_limit_off">ปิด</string>
     <string name="speed_limit_custom">กำหนดเอง</string>
     <string name="speed_limit_custom_fmt">กำหนดเอง (%d)</string>
@@ -154,36 +133,32 @@
     <string name="speed_limit_dialog_hint">ใส่ความเร็ว 20 – 220 km/h (ใส่ 0 เพื่อปิด)</string>
     <string name="speed_limit_invalid">กรุณาใส่ตัวเลข 0 หรือ 20–220 นะคะ</string>
 
-    <string name="settings_section_dimmer">หรี่แสงหน้าจอกลางคืน (Overlay ในแอป ไม่ทับ ILL รถ)</string>
-    <string name="dimmer_0">0% (ปกติ)</string>
+    <string name="settings_section_dimmer">หรี่หน้าจอ</string>
+    <string name="dimmer_0">ปิด</string>
     <string name="dimmer_30">30%</string>
     <string name="dimmer_55">55%</string>
 
-    <string name="settings_section_locale_units">ภาษา เวลา และหน่วยอุณหภูมิ</string>
+    <string name="settings_section_locale_units">ภาษาและหน่วย</string>
     <string name="settings_lang_label">ภาษา</string>
-    <string name="lang_auto">ตามเครื่อง (Auto)</string>
-    <string name="lang_th">ไทย (TH)</string>
-    <string name="lang_en">English (EN)</string>
+    <string name="lang_auto">ตามเครื่อง</string>
+    <string name="lang_th">ไทย</string>
+    <string name="lang_en">English</string>
     <string name="time_24h">24 ชม.</string>
-    <string name="time_12h">12 ชม. (AM/PM)</string>
+    <string name="time_12h">12 ชม.</string>
     <string name="temp_c">°C</string>
     <string name="temp_f">°F</string>
 
-    <string name="settings_section_dock">เปลี่ยนแอปปุ่มลัด Dock ด้านล่าง (หรือกดค้างที่ปุ่มโดยตรง)</string>
-    <string name="settings_btn_gps_perm">เปิดสิทธิ์ GPS</string>
-    <string name="settings_btn_media_perm">สิทธิ์อ่านชื่อเพลง</string>
-    <string name="settings_btn_car_settings">ตั้งค่าจอรถ</string>
-    <string name="settings_btn_default_home">สลับ / ตั้งหน้าหลัก</string>
+    <string name="settings_section_dock">แถบปุ่มด้านล่าง</string>
+    <string name="settings_btn_car_settings">ตั้งค่าของจอรถ</string>
     <string name="settings_choose_home_title">เลือกหน้าจอหลัก (Home Launcher)</string>
     <string name="settings_cannot_open_android">ไม่สามารถเปิดหน้าตั้งค่าระบบได้</string>
 
-    <string name="settings_btn_crash_log">⚠ พบข้อมูล Error ล่าสุด (แตะเพื่อดู)</string>
+    <string name="settings_btn_crash_log">ดูข้อผิดพลาดล่าสุด</string>
     <string name="crash_log_title">ประวัติ Error ล่าสุด</string>
     <string name="crash_log_empty">ไม่มีประวัติ Error</string>
     <string name="crash_log_clear">ล้างประวัติ</string>
 
     <!-- In-App OTA Update -->
-    <string name="settings_btn_check_update">ตรวจสอบอัปเดตเวอร์ชันใหม่ (v%s)</string>
     <string name="update_checking">กำลังตรวจสอบเวอร์ชันใหม่…</string>
     <string name="update_up_to_date">ตอนนี้เป็นเวอร์ชันล่าสุดแล้วค่ะ (v%s)</string>
     <string name="update_available_title">พบเวอร์ชันใหม่: v%s</string>
@@ -208,21 +183,21 @@
 
     <string name="zen_restore_hint">[ แตะหน้าจอเพื่อกลับสู่ HUD ]</string>
 
-    <string name="settings_section_auto_zen">พักหน้าจออัตโนมัติ (Screen Saver)</string>
+    <string name="settings_section_auto_zen">พักหน้าจอ</string>
     <string name="auto_zen_off">ปิด</string>
     <string name="auto_zen_15s">15 วินาที</string>
     <string name="auto_zen_30s">30 วินาที</string>
     <string name="auto_zen_1m">1 นาที</string>
     <string name="auto_zen_2m">2 นาที</string>
     <string name="auto_zen_5m">5 นาที</string>
-    <string name="settings_auto_zen_condition_label">เงื่อนไขการทำงาน</string>
+    <string name="settings_auto_zen_condition_label">เงื่อนไข</string>
     <string name="auto_zen_cond_no_media">เฉพาะตอนไม่ได้เล่นเพลง</string>
-    <string name="auto_zen_cond_always">ทุกครั้งที่ไม่ได้แตะจอ (แม้เปิดเพลง)</string>
-    <string name="settings_auto_zen_mode_label">รูปแบบตอนพักหน้าจอ</string>
-    <string name="auto_zen_mode_minimal">เวลา + ความเร็ว (Minimal)</string>
-    <string name="auto_zen_mode_pure">พื้นหลังล้วน (Pure)</string>
-    <string name="settings_switch_auto_zen_wake">เปิดการ์ดกลับมาอัตโนมัติเมื่อเริ่มเล่นเพลง</string>
-    <string name="settings_switch_zen_show_media">แสดงชื่อเพลง / สถานะเสียงจางๆ ใต้เวลา</string>
+    <string name="auto_zen_cond_always">ทุกครั้ง แม้เปิดเพลงอยู่</string>
+    <string name="settings_auto_zen_mode_label">สิ่งที่แสดง</string>
+    <string name="auto_zen_mode_minimal">เวลาและความเร็ว</string>
+    <string name="auto_zen_mode_pure">พื้นหลังอย่างเดียว</string>
+    <string name="settings_switch_auto_zen_wake">กลับหน้าหลักเมื่อเริ่มเล่นเพลง</string>
+    <string name="settings_switch_zen_show_media">แสดงชื่อเพลงตอนพักจอ</string>
     <string name="zen_media_playing_short">กำลังเล่นเพลง / สื่อ</string>
 
     <string name="eq_style_bars">Classic Bars</string>
@@ -234,4 +209,67 @@
     <string name="eq_color_theme">ตามสีธีม</string>
     <string name="eq_color_hifi">Hi-Fi เขียว-เหลือง-แดง</string>
     <string name="eq_color_rainbow">Rainbow RGB</string>
+
+    <!-- Settings pages -->
+    <string name="settings_page_theme">ธีม</string>
+    <string name="settings_page_music">เพลงและ EQ</string>
+    <string name="settings_page_driving">การขับขี่</string>
+    <string name="settings_page_screen">จอและพักจอ</string>
+    <string name="settings_page_shortcuts">ปุ่มลัด</string>
+    <string name="settings_page_system">ระบบ</string>
+    <string name="settings_back">กลับหน้าหลัก</string>
+    <string name="settings_edit_day">กลางวัน 06:00–18:00</string>
+    <string name="settings_edit_night">กลางคืน 18:00–06:00</string>
+    <string name="settings_common_colors">สีที่ใช้บ่อย</string>
+    <string name="settings_hue">ลากปรับโทนสีเอง</string>
+    <string name="settings_hue_prev">เลื่อนโทนสีไปซ้าย</string>
+    <string name="settings_hue_next">เลื่อนโทนสีไปขวา</string>
+    <string name="settings_my_colors">สีของฉัน</string>
+    <string name="settings_my_colors_hint">แตะช่องว่างเพื่อเก็บสี กดค้างเพื่อเปลี่ยน</string>
+    <string name="settings_my_colors_empty">ช่องสีว่าง %d</string>
+    <string name="settings_my_colors_slot">สีที่เก็บไว้ %d</string>
+    <string name="settings_my_colors_saved">เก็บสีแล้ว</string>
+    <string name="settings_my_colors_unsupported">เลือกสีเดี่ยวก่อน ธีม Tron กับ Rainbow เก็บในช่องนี้ไม่ได้</string>
+    <string name="settings_special_themes">ธีมพิเศษ</string>
+    <string name="settings_group_theme_options">ตัวเลือกการแสดงผล</string>
+    <string name="settings_auto_theme_hint">เปลี่ยนให้เองตอน 06:00 และ 18:00</string>
+    <string name="settings_card_opacity">ความทึบของการ์ด</string>
+    <string name="settings_card_opacity_hint">ยิ่งน้อยยิ่งเห็นพื้นหลังชัด</string>
+    <string name="settings_matrix_rain_hint">ฝนตัวอักษร Matrix หรือตาราง Tron</string>
+    <string name="settings_ambient_flow_hint">ใช้แรงเครื่องมากขึ้น</string>
+    <string name="settings_cockpit_title">ข้อความเหนือนาฬิกา</string>
+    <string name="settings_cockpit_auto">ตามธีม</string>
+    <string name="settings_group_eq">แถบเสียง (EQ)</string>
+    <string name="settings_group_music_app">แอปเพลง</string>
+    <string name="settings_default_music">แอปเพลงหลัก</string>
+    <string name="settings_music_app_info_hint">เลือก \"ไม่จำกัด\" ถ้าเพลงหยุดเอง</string>
+    <string name="settings_speed_limit_hint">การ์ดความเร็วกะพริบแดงเมื่อเกินค่านี้</string>
+    <string name="settings_group_brightness">ความสว่าง</string>
+    <string name="settings_dimmer_hint">มีผลเฉพาะในแอปนี้</string>
+    <string name="settings_auto_zen_delay">เริ่มพักจอเมื่อไม่แตะ</string>
+    <string name="settings_dock_slot_fmt">ปุ่มที่ %d</string>
+    <string name="settings_split_left">แอปฝั่งซ้าย</string>
+    <string name="settings_split_right">แอปฝั่งขวา</string>
+    <string name="settings_split_swap">สลับซ้าย / ขวา</string>
+    <string name="settings_time_format">รูปแบบเวลา</string>
+    <string name="settings_temp_unit">อุณหภูมิ</string>
+    <string name="settings_group_permissions">สิทธิ์การใช้งาน</string>
+    <string name="settings_perm_home">ตั้งเป็นหน้าหลักของจอ</string>
+    <string name="settings_perm_gps">ตำแหน่ง GPS</string>
+    <string name="settings_perm_media">อ่านชื่อเพลง</string>
+    <string name="settings_perm_split">สั่งแบ่ง 2 จอ</string>
+    <string name="settings_status_on">เปิดแล้ว</string>
+    <string name="settings_status_off">ยังไม่เปิด</string>
+    <string name="settings_group_device">เครื่องและแอป</string>
+    <string name="settings_check_update">ตรวจสอบเวอร์ชันใหม่</string>
+    <string name="theme_custom">สีกำหนดเอง</string>
+    <string name="color_blue">น้ำเงิน</string>
+    <string name="color_purple">ม่วง</string>
+    <string name="color_pink">ชมพู</string>
+    <string name="color_orange">ส้ม</string>
+    <string name="trip_distance_label">ระยะทาง</string>
+    <string name="trip_average_label">เฉลี่ย</string>
+    <string name="trip_time_label">เวลาขับ</string>
+    <string name="settings_zen_now">พักจอตอนนี้</string>
+    <string name="settings_zen_now_hint">หรือกดค้างที่นาฬิกาบนหน้าหลัก</string>
 </resources>

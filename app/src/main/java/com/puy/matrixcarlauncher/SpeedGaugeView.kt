@@ -341,7 +341,7 @@ class SpeedGaugeView @JvmOverloads constructor(
 
                 // White-hot neon core inside the Tron speed arc
                 arcPaint.strokeWidth = (stroke * 0.32f).coerceIn(2.5f, 7f)
-                arcPaint.color = theme.headColor
+                arcPaint.color = theme.edgeColor
                 canvas.drawArc(arcBounds, startAngle, activeSweep, false, arcPaint)
                 arcPaint.strokeWidth = stroke
             } else {

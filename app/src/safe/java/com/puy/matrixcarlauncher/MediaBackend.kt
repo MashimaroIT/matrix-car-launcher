@@ -33,6 +33,8 @@ object MediaBackend {
 
     fun seekTo(@Suppress("UNUSED_PARAMETER") context: Context, @Suppress("UNUSED_PARAMETER") positionMs: Long) = Unit
 
+    fun hasNotificationAccess(@Suppress("UNUSED_PARAMETER") context: Context): Boolean = true
+
     fun openAccessSettings(@Suppress("UNUSED_PARAMETER") context: Context) = Unit
 
     fun togglePlayPause(context: Context) {

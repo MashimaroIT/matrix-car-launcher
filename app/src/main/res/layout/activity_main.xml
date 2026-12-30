@@ -18,89 +18,217 @@
         android:orientation="vertical"
         android:padding="@dimen/hud_root_padding">
 
-            <!-- Clean Top Status Bar: GPS on left, Wi-Fi / 4G + Bluetooth on right -->
-            <LinearLayout
+            <!-- Top strip: clock and date, weather, connection and screen buttons -->
+            <com.puy.matrixcarlauncher.HudCardView
+                android:id="@+id/cardClock"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/hud_topbar_height"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="6dp">
+                android:layout_height="@dimen/hud_strip_height"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <LinearLayout
+                        android:id="@+id/layoutStripInfo"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:id="@+id/tvMainClock"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/orbitron_bold"
+                            android:maxLines="1"
+                            android:text="09:30"
+                            android:textColor="@color/hud_primary"
+                            android:textSize="@dimen/hud_text_clock" />
+                        <TextView
+                            android:id="@+id/tvClockAmPm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_gravity="bottom"
+                            android:layout_marginBottom="@dimen/hud_ampm_bottom"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/orbitron_bold"
+                            android:maxLines="1"
+                            android:text="AM"
+                            android:textColor="@color/hud_text_secondary"
+                            android:textSize="@dimen/hud_text_ampm" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/tvMainDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:maxLines="1"
+                                android:text="พฤหัสบดี 10 ธันวาคม 2569"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="@dimen/hud_text_date" />
+                            <TextView
+                                android:id="@+id/tvCockpitTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/chakra_petch_medium"
+                                android:maxLines="1"
+                                android:text="@string/default_cockpit_title"
+                                android:textColor="@color/hud_text_secondary"
+                                android:textSize="@dimen/hud_text_strip_small" />
+                        </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/cardWeather"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:id="@+id/tvWeatherEmoji"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/chakra_petch_bold"
+                                android:maxLines="1"
+                                android:text="⛅"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="@dimen/hud_text_weather_emoji" />
+                            <TextView
+                                android:id="@+id/tvWeatherTemp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="12dp"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/orbitron_bold"
+                                android:maxLines="1"
+                                android:text="--°C"
+                                android:textColor="@color/hud_text_primary"
+                                android:textSize="@dimen/hud_text_weather_temp" />
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+                                    <TextView
+                                        android:id="@+id/tvWeatherPlace"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginEnd="8dp"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_bold"
+                                        android:maxLines="1"
+                                        android:maxWidth="@dimen/hud_weather_place_max"
+                                        android:text="@string/weather_place_fallback"
+                                        android:textColor="@color/hud_text_primary"
+                                        android:textSize="@dimen/hud_text_date" />
+                                    <TextView
+                                        android:id="@+id/tvWeatherCondition"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:maxLines="1"
+                                        android:maxWidth="@dimen/hud_weather_cond_max"
+                                        android:text="@string/weather_offline"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="@dimen/hud_text_date" />
+                                </LinearLayout>
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+                                    <LinearLayout
+                                        android:id="@+id/layoutWeatherExtra"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal"
+                                        android:visibility="gone">
+                                        <TextView
+                                            android:id="@+id/tvWeatherRain"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginEnd="10dp"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/chakra_petch_bold"
+                                            android:maxLines="1"
+                                            android:text=""
+                                            android:textColor="#80D8FF"
+                                            android:textSize="@dimen/hud_text_strip_small" />
+                                        <TextView
+                                            android:id="@+id/tvWeatherPm25"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginEnd="10dp"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/chakra_petch_bold"
+                                            android:maxLines="1"
+                                            android:text=""
+                                            android:textColor="#69F0AE"
+                                            android:textSize="@dimen/hud_text_strip_small" />
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tvWeatherDetails"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:maxLines="1"
+                                        android:text="@string/weather_tap_refresh"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="@dimen/hud_text_strip_small" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/ivNetIcon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="18dp"
+                        android:layout_marginEnd="10dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_wifi" />
+                    <TextView
+                        android:id="@+id/tvNetStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/net_wifi"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/ivBtIcon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginEnd="4dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_bluetooth" />
+                    <TextView
+                        android:id="@+id/tvBtStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/bt_off"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.puy.matrixcarlauncher.HudCardView>
 
-                <ImageView
-                    android:id="@+id/ivGpsIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_gps" />
-
-                <TextView
-                    android:id="@+id/tvGpsStatus"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/chakra_petch_medium"
-                    android:maxLines="1"
-                    android:text="@string/gps_searching"
-                    android:textColor="@color/hud_text_primary"
-                    android:textSize="@dimen/hud_text_topbar" />
-
-                <ImageView
-                    android:id="@+id/ivNetIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="10dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_wifi" />
-
-                <TextView
-                    android:id="@+id/tvNetStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/net_wifi"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/ivBtIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_bluetooth" />
-
-                <TextView
-                    android:id="@+id/tvBtStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/bt_off"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/btnDimmerToggle"
-                    android:layout_width="28dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@null"
-                    android:focusable="true"
-                    android:padding="3dp"
-                    android:src="@drawable/ic_sun_dimmer" />
-
-                <ImageView
-                    android:id="@+id/btnZenToggle"
-                    android:layout_width="28dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="4dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@null"
-                    android:focusable="true"
-                    android:padding="3dp"
-                    android:src="@drawable/ic_eye" />
-            </LinearLayout>
-
-            <!-- Center 3-Column Dashboard -->
+            <!-- Two main cards: driving on the left, music on the right -->
             <LinearLayout
                 android:id="@+id/layoutDashboardColumns"
                 android:layout_width="match_parent"
@@ -109,110 +237,236 @@
                 android:layout_weight="1"
                 android:baselineAligned="false"
                 android:orientation="horizontal">
-
-                <!-- Left Column: GPS Speedometer + Compass + Telemetry + Compact Trip Bar -->
                 <com.puy.matrixcarlauncher.HudCardView
                     android:id="@+id/cardSpeed"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginEnd="@dimen/hud_card_gap"
-                    android:layout_weight="1.06"
+                    android:layout_weight="1.18"
                     android:padding="@dimen/hud_card_padding">
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:orientation="vertical">
-
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
-
+                            <ImageView
+                                android:id="@+id/ivGpsIcon"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="7dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_gps" />
                             <TextView
+                                android:id="@+id/tvGpsStatus"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:fontFamily="@font/chakra_petch_bold"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/chakra_petch_medium"
                                 android:maxLines="1"
-                                android:text="@string/telemetry_header"
+                                android:text="@string/gps_searching"
                                 android:textColor="@color/hud_text_secondary"
-                                android:textSize="@dimen/hud_text_card_header" />
-
-                            <TextView
-                                android:id="@+id/tvCompassBadge"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/orbitron_bold"
-                                android:text="-- ---°"
-                                android:textColor="@color/hud_primary"
-                                android:textSize="@dimen/hud_text_card_header" />
+                                android:textSize="@dimen/hud_text_strip_small" />
                         </LinearLayout>
-
-                        <com.puy.matrixcarlauncher.SpeedGaugeView
-                            android:id="@+id/speedGauge"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_weight="1" />
-
-                        <com.puy.matrixcarlauncher.CompassBarView
-                            android:id="@+id/compassBar"
-                            android:layout_width="match_parent"
-                            android:layout_height="@dimen/hud_compass_height"
-                            android:layout_marginBottom="4dp" />
-
+                            android:layout_weight="1"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+                            <com.puy.matrixcarlauncher.SpeedGaugeView
+                                android:id="@+id/speedGauge"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1" />
+                            <LinearLayout
+                                android:layout_width="@dimen/hud_stats_width"
+                                android:layout_height="match_parent"
+                                android:layout_marginStart="12dp"
+                                android:orientation="vertical">
+                                <LinearLayout
+                                    android:id="@+id/boxMaxSpeed"
+                                    android:background="?attr/selectableItemBackground"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:maxLines="1"
+                                        android:text="@string/max_speed_label"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="@dimen/hud_text_telemetry_label" />
+                                    <TextView
+                                        android:id="@+id/tvMaxSpeed"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/orbitron_bold"
+                                        android:maxLines="1"
+                                        android:text="0 km/h"
+                                        android:textColor="@color/hud_text_primary"
+                                        android:textSize="@dimen/hud_text_telemetry_value" />
+                                </LinearLayout>
+                                <LinearLayout
+                                    android:id="@+id/boxAltitude"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="1"
+                                    android:gravity="center_vertical"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_medium"
+                                        android:maxLines="1"
+                                        android:text="@string/altitude_label"
+                                        android:textColor="@color/hud_text_secondary"
+                                        android:textSize="@dimen/hud_text_telemetry_label" />
+                                    <TextView
+                                        android:id="@+id/tvAltitude"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/orbitron_bold"
+                                        android:maxLines="1"
+                                        android:text="@string/altitude_placeholder"
+                                        android:textColor="@color/hud_text_primary"
+                                        android:textSize="@dimen/hud_text_telemetry_value" />
+                                </LinearLayout>
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginVertical="3dp"
+                                    android:background="#26FFFFFF" />
+                                <LinearLayout
+                                    android:id="@+id/layoutTripBar"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="3"
+                                    android:background="?attr/selectableItemBackground"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:orientation="vertical">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="0dp"
+                                        android:layout_weight="1"
+                                        android:gravity="center_vertical"
+                                        android:orientation="vertical">
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/chakra_petch_medium"
+                                            android:maxLines="1"
+                                            android:text="@string/trip_distance_label"
+                                            android:textColor="@color/hud_text_secondary"
+                                            android:textSize="@dimen/hud_text_telemetry_label" />
+                                        <TextView
+                                            android:id="@+id/tvTripDist"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/orbitron_bold"
+                                            android:maxLines="1"
+                                            android:text="0.0 km"
+                                            android:textColor="@color/hud_text_primary"
+                                            android:textSize="@dimen/hud_text_telemetry_value" />
+                                    </LinearLayout>
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="0dp"
+                                        android:layout_weight="1"
+                                        android:gravity="center_vertical"
+                                        android:orientation="vertical">
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/chakra_petch_medium"
+                                            android:maxLines="1"
+                                            android:text="@string/trip_average_label"
+                                            android:textColor="@color/hud_text_secondary"
+                                            android:textSize="@dimen/hud_text_telemetry_label" />
+                                        <TextView
+                                            android:id="@+id/tvTripAvg"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/orbitron_bold"
+                                            android:maxLines="1"
+                                            android:text="0 km/h"
+                                            android:textColor="@color/hud_text_primary"
+                                            android:textSize="@dimen/hud_text_telemetry_value" />
+                                    </LinearLayout>
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="0dp"
+                                        android:layout_weight="1"
+                                        android:gravity="center_vertical"
+                                        android:orientation="vertical">
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/chakra_petch_medium"
+                                            android:maxLines="1"
+                                            android:text="@string/trip_time_label"
+                                            android:textColor="@color/hud_text_secondary"
+                                            android:textSize="@dimen/hud_text_telemetry_label" />
+                                        <TextView
+                                            android:id="@+id/tvTripTime"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/orbitron_bold"
+                                            android:maxLines="1"
+                                            android:text="00:00"
+                                            android:textColor="@color/hud_text_primary"
+                                            android:textSize="@dimen/hud_text_telemetry_value" />
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:id="@+id/boxMaxSpeed"
+                            <com.puy.matrixcarlauncher.CompassBarView
+                                android:id="@+id/compassBar"
                                 android:layout_width="0dp"
+                                android:layout_height="@dimen/hud_compass_height"
+                                android:layout_weight="1" />
+                            <LinearLayout
+                                android:layout_width="@dimen/hud_stats_width"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="0.82"
-                                android:clickable="true"
-                                android:focusable="true"
+                                android:layout_marginStart="12dp"
                                 android:orientation="vertical">
-
                                 <TextView
+                                    android:id="@+id/tvCompassBadge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="@string/max_speed_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="@dimen/hud_text_telemetry_label" />
-
-                                <TextView
-                                    android:id="@+id/tvMaxSpeed"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
                                     android:fontFamily="@font/orbitron_bold"
                                     android:maxLines="1"
-                                    android:text="0 km/h"
-                                    android:textColor="@color/hud_text_primary"
-                                    android:textSize="@dimen/hud_text_telemetry_value" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1.36"
-                                android:gravity="center_horizontal"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="@string/direction_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="@dimen/hud_text_telemetry_label" />
-
+                                    android:text="-- ---°"
+                                    android:textColor="@color/hud_primary"
+                                    android:textSize="@dimen/hud_text_strip_small" />
                                 <TextView
                                     android:id="@+id/tvCompassThai"
                                     android:layout_width="wrap_content"
@@ -222,444 +476,58 @@
                                     android:maxLines="1"
                                     android:text="@string/compass_standing"
                                     android:textColor="@color/hud_text_primary"
-                                    android:textSize="@dimen/hud_text_telemetry_value" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="0.82"
-                                android:gravity="end"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="@string/altitude_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="@dimen/hud_text_telemetry_label" />
-
-                                <TextView
-                                    android:id="@+id/tvAltitude"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/orbitron_bold"
-                                    android:maxLines="1"
-                                    android:text="@string/altitude_placeholder"
-                                    android:textColor="@color/hud_text_primary"
-                                    android:textSize="@dimen/hud_text_telemetry_value" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <!-- Compact Single-Line Trip Computer Bar (Tap to Reset Trip) -->
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="5dp"
-                            android:background="#20FFFFFF" />
-
-                        <LinearLayout
-                            android:id="@+id/layoutTripBar"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingTop="4dp">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center_vertical|start"
-                                android:orientation="horizontal">
-
-                                <ImageView
-                                    android:layout_width="13dp"
-                                    android:layout_height="13dp"
-                                    android:layout_marginEnd="4dp"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_trip_road" />
-
-                                <TextView
-                                    android:id="@+id/tvTripDist"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="0.0 km"
-                                    android:textColor="#D8EAE0"
-                                    android:textSize="@dimen/hud_text_trip" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:orientation="horizontal">
-
-                                <ImageView
-                                    android:layout_width="13dp"
-                                    android:layout_height="13dp"
-                                    android:layout_marginEnd="4dp"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_trip_speed" />
-
-                                <TextView
-                                    android:id="@+id/tvTripAvg"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="0 km/h"
-                                    android:textColor="#D8EAE0"
-                                    android:textSize="@dimen/hud_text_trip" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center_vertical|end"
-                                android:orientation="horizontal">
-
-                                <ImageView
-                                    android:layout_width="13dp"
-                                    android:layout_height="13dp"
-                                    android:layout_marginEnd="4dp"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_trip_clock" />
-
-                                <TextView
-                                    android:id="@+id/tvTripTime"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="00:00"
-                                    android:textColor="#D8EAE0"
-                                    android:textSize="@dimen/hud_text_trip" />
+                                    android:textSize="@dimen/hud_text_strip_small" />
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </com.puy.matrixcarlauncher.HudCardView>
-
-                <!-- Center Column: Cockpit Clock + Weather -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginEnd="@dimen/hud_card_gap"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <com.puy.matrixcarlauncher.HudCardView
-                        android:id="@+id/cardClock"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_marginBottom="@dimen/hud_card_gap"
-                        android:layout_weight="1.10"
-                        android:padding="@dimen/hud_card_clock_padding">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvCockpitTitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:gravity="center"
-                                android:letterSpacing="0.10"
-                                android:maxLines="1"
-                                android:text="@string/default_cockpit_title"
-                                android:textColor="@color/hud_text_secondary"
-                                android:textSize="@dimen/hud_text_card_header"
-                                app:autoSizeMaxTextSize="@dimen/hud_text_card_header"
-                                app:autoSizeMinTextSize="9sp"
-                                app:autoSizeTextType="uniform" />
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginVertical="4dp"
-                                android:gravity="bottom"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvMainClock"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/orbitron_bold"
-                                    android:maxLines="1"
-                                    android:text="09:30"
-                                    android:textColor="@color/hud_primary"
-                                    android:textSize="@dimen/hud_text_clock" />
-
-                                <TextView
-                                    android:id="@+id/tvMainSeconds"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="5dp"
-                                    android:layout_marginBottom="8dp"
-                                    android:fontFamily="@font/orbitron_bold"
-                                    android:maxLines="1"
-                                    android:text=":00"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="@dimen/hud_text_seconds" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvMainDate"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:gravity="center"
-                                android:maxLines="1"
-                                android:text="พฤหัสบดี 10 ธันวาคม 2569"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="@dimen/hud_text_date"
-                                app:autoSizeMaxTextSize="@dimen/hud_text_date"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-                    </com.puy.matrixcarlauncher.HudCardView>
-
-                    <com.puy.matrixcarlauncher.HudCardView
-                        android:id="@+id/cardWeather"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="0.95"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="@dimen/hud_card_padding">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvWeatherEmoji"
-                                    android:layout_width="@dimen/hud_weather_icon_box"
-                                    android:layout_height="@dimen/hud_weather_icon_box"
-                                    android:layout_marginEnd="8dp"
-                                    android:background="#18FFFFFF"
-                                    android:gravity="center"
-                                    android:text="⛅"
-                                    android:textSize="@dimen/hud_text_weather_emoji" />
-
-                                <LinearLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-
-                                    <TextView
-                                        android:id="@+id/tvWeatherPlace"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:ellipsize="end"
-                                        android:fontFamily="@font/chakra_petch_bold"
-                                        android:maxLines="2"
-                                        android:text="@string/weather_place_fallback"
-                                        android:textColor="@color/hud_text_primary"
-                                        android:textSize="@dimen/hud_text_weather_place"
-                                        app:autoSizeMaxTextSize="@dimen/hud_text_weather_place"
-                                        app:autoSizeMinTextSize="10sp"
-                                        app:autoSizeStepGranularity="1sp"
-                                        app:autoSizeTextType="uniform" />
-
-                                    <TextView
-                                        android:id="@+id/tvWeatherCondition"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:ellipsize="end"
-                                        android:fontFamily="@font/chakra_petch_medium"
-                                        android:maxLines="1"
-                                        android:text="@string/weather_offline"
-                                        android:textColor="@color/hud_text_secondary"
-                                        android:textSize="@dimen/hud_text_weather_cond" />
-                                </LinearLayout>
-
-                                <TextView
-                                    android:id="@+id/tvWeatherTemp"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:fontFamily="@font/orbitron_bold"
-                                    android:maxLines="1"
-                                    android:text="--°C"
-                                    android:textColor="@color/hud_text_primary"
-                                    android:textSize="@dimen/hud_text_weather_temp" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvWeatherDetails"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:maxLines="1"
-                                android:text="@string/weather_tap_refresh"
-                                android:textColor="@color/hud_text_secondary"
-                                android:textSize="@dimen/hud_text_weather_details"
-                                app:autoSizeMaxTextSize="@dimen/hud_text_weather_details"
-                                app:autoSizeMinTextSize="9sp"
-                                app:autoSizeTextType="uniform" />
-
-                            <LinearLayout
-                                android:id="@+id/layoutWeatherExtra"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:visibility="gone">
-
-                                <TextView
-                                    android:id="@+id/tvWeatherRain"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:maxLines="1"
-                                    android:textColor="#80D8FF"
-                                    android:textSize="@dimen/hud_text_weather_details" />
-
-                                <TextView
-                                    android:id="@+id/tvWeatherPm25"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="12dp"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:maxLines="1"
-                                    android:textColor="#69F0AE"
-                                    android:textSize="@dimen/hud_text_weather_details" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </com.puy.matrixcarlauncher.HudCardView>
-                </LinearLayout>
-
-                <!-- Right Column: Multi-Style EQ + Media + Quick Media Apps + Vector Controls -->
                 <com.puy.matrixcarlauncher.HudCardView
                     android:id="@+id/cardMedia"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:padding="@dimen/hud_card_padding">
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:maxLines="1"
-                                android:text="@string/media_header"
-                                android:textColor="@color/hud_text_secondary"
-                                android:textSize="@dimen/hud_text_card_header" />
-
-                            <TextView
-                                android:id="@+id/tvMediaSource"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:maxLines="1"
-                                android:text="@string/media_source_audio"
-                                android:textColor="@color/hud_primary"
-                                android:textSize="@dimen/hud_text_card_header" />
-                        </LinearLayout>
-
-                        <FrameLayout
-                            android:id="@+id/layoutEqFrame"
-                            android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="8dp"
-                            android:layout_weight="1.20"
-                            android:background="@drawable/bg_media_panel"
-                            android:padding="8dp">
-
-                            <com.puy.matrixcarlauncher.AudioSpectrumView
-                                android:id="@+id/audioSpectrum"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent" />
-                        </FrameLayout>
-
                         <LinearLayout
                             android:id="@+id/layoutMediaNowPlaying"
                             android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_marginBottom="10dp"
-                            android:layout_weight="0.98"
-                            android:background="@drawable/bg_media_panel"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:foreground="?attr/selectableItemBackground"
-                            android:gravity="center_vertical"
-                            android:orientation="vertical"
-                            android:paddingHorizontal="12dp"
-                            android:paddingVertical="10dp">
-
+                            android:orientation="vertical">
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
-
-                                <View
-                                    android:id="@+id/viewMediaAccentBar"
-                                    android:layout_width="3dp"
-                                    android:layout_height="56dp"
-                                    android:layout_marginEnd="10dp"
-                                    android:background="@color/hud_primary" />
-
                                 <ImageView
                                     android:id="@+id/ivMediaEmblem"
-                                    android:layout_width="44dp"
-                                    android:layout_height="44dp"
-                                    android:layout_marginEnd="12dp"
-                                    android:background="#18FFFFFF"
+                                    android:layout_width="64dp"
+                                    android:layout_height="64dp"
+                                    android:layout_marginStart="4dp"
+                                    android:layout_marginEnd="14dp"
                                     android:contentDescription="@null"
-                                    android:padding="9dp"
+                                    android:padding="14dp"
                                     android:src="@drawable/ic_music_note" />
-
                                 <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:orientation="vertical">
-
+                                    <TextView
+                                        android:id="@+id/tvMediaSource"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:fontFamily="@font/chakra_petch_bold"
+                                        android:maxLines="1"
+                                        android:text="@string/media_source_audio"
+                                        android:textColor="@color/hud_primary"
+                                        android:textSize="@dimen/hud_text_strip_small" />
                                     <TextView
                                         android:id="@+id/tvMediaTitle"
                                         android:layout_width="match_parent"
@@ -670,12 +538,10 @@
                                         android:text="@string/media_ready_title"
                                         android:textColor="@color/hud_text_primary"
                                         android:textSize="@dimen/hud_text_media_title" />
-
                                     <TextView
                                         android:id="@+id/tvMediaArtist"
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginTop="2dp"
                                         android:ellipsize="end"
                                         android:fontFamily="@font/chakra_petch_medium"
                                         android:maxLines="2"
@@ -684,7 +550,6 @@
                                         android:textSize="@dimen/hud_text_media_artist" />
                                 </LinearLayout>
                             </LinearLayout>
-
                             <LinearLayout
                                 android:id="@+id/layoutMediaProgress"
                                 android:layout_width="match_parent"
@@ -693,7 +558,6 @@
                                 android:gravity="center_vertical"
                                 android:orientation="vertical"
                                 android:visibility="gone">
-
                                 <SeekBar
                                     android:id="@+id/seekMediaProgress"
                                     android:layout_width="match_parent"
@@ -702,13 +566,11 @@
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="4dp"
                                     android:splitTrack="false" />
-
                                 <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:orientation="horizontal"
                                     android:paddingHorizontal="6dp">
-
                                     <TextView
                                         android:id="@+id/tvMediaPos"
                                         android:layout_width="0dp"
@@ -717,8 +579,7 @@
                                         android:fontFamily="@font/chakra_petch_medium"
                                         android:text="00:00"
                                         android:textColor="@color/hud_text_secondary"
-                                        android:textSize="11sp" />
-
+                                        android:textSize="@dimen/hud_text_strip_small" />
                                     <TextView
                                         android:id="@+id/tvMediaDur"
                                         android:layout_width="wrap_content"
@@ -726,10 +587,9 @@
                                         android:fontFamily="@font/chakra_petch_medium"
                                         android:text="00:00"
                                         android:textColor="@color/hud_text_secondary"
-                                        android:textSize="11sp" />
+                                        android:textSize="@dimen/hud_text_strip_small" />
                                 </LinearLayout>
                             </LinearLayout>
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnMediaPermHint"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -743,6 +603,12 @@
                                 android:textSize="11sp"
                                 android:visibility="gone" />
                         </LinearLayout>
+                        <com.puy.matrixcarlauncher.AudioSpectrumView
+                            android:id="@+id/audioSpectrum"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginVertical="10dp"
+                            android:layout_weight="1" />
 
                         <!-- Quick Media App Launchers (Hidden in v2.6.1 Option 1 for cleaner card & larger album art) -->
                         <LinearLayout
@@ -752,7 +618,6 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:visibility="gone">
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnQuickYtMusic"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -771,7 +636,6 @@
                                 app:icon="@drawable/ic_music_note"
                                 app:iconPadding="4dp"
                                 app:iconSize="16dp" />
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnQuickAltPlayer"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -797,7 +661,6 @@
                             android:layout_height="@dimen/hud_media_ctrl_row_height"
                             android:gravity="center"
                             android:orientation="horizontal">
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnMediaPrev"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -811,7 +674,6 @@
                                 app:iconGravity="textStart"
                                 app:iconPadding="0dp"
                                 app:iconSize="24dp" />
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnMediaPlayPause"
                                 android:layout_width="0dp"
@@ -825,7 +687,6 @@
                                 app:iconPadding="0dp"
                                 app:iconSize="26dp"
                                 app:iconTint="#041509" />
-
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnMediaNext"
                                 style="?attr/materialButtonOutlinedStyle"
@@ -1044,7 +905,6 @@
         android:id="@+id/zenOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="46dp"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -1194,798 +1054,102 @@
     </LinearLayout>
 
     <!-- Launcher Settings Overlay (Cleanly structured for v2.0 & future expansion) -->
+    <!-- Rows are built in SettingsPanel.kt -->
     <FrameLayout
         android:id="@+id/overlaySettings"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#E0030805"
+        android:background="#070B0E"
         android:clickable="true"
         android:focusable="true"
-        android:padding="18dp"
         android:visibility="gone">
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardSettingsDialog"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:cardBackgroundColor="#0D1418"
-            app:cardCornerRadius="18dp"
-            app:strokeColor="@color/hud_primary"
-            app:strokeWidth="1.5dp">
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="196dp"
                 android:layout_height="match_parent"
-                android:orientation="vertical">
+                android:background="#0CFFFFFF"
+                android:orientation="vertical"
+                android:paddingHorizontal="10dp"
+                android:paddingTop="10dp">
 
-                <!-- Sticky Settings Header + 3 Category Tabs -->
                 <LinearLayout
+                    android:id="@+id/btnCloseSettings"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="18dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="10dp">
+                    android:layout_height="52dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:contentDescription="@string/settings_back"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_arrow_back" />
+
+                    <TextView
+                        android:id="@+id/tvSettingsHeader"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvSettingsHeader"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:text="@string/settings_title"
-                            android:textColor="@color/hud_primary"
-                            android:textSize="20sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCloseSettings"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:text="@string/btn_done" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTabAppearance"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_appearance"
-                            android:textSize="13sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTabDriving"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_driving"
-                            android:textSize="13sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnTabSystem"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/chakra_petch_bold"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_system"
-                            android:textSize="13sp" />
-                    </LinearLayout>
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/chakra_petch_bold"
+                        android:maxLines="1"
+                        android:text="@string/dock_settings"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="19sp" />
                 </LinearLayout>
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="#26FFFFFF" />
-
                 <ScrollView
-                    android:id="@+id/scrollSettingsBody"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:paddingHorizontal="18dp"
-                    android:paddingVertical="14dp">
+                    android:scrollbars="none">
 
                     <LinearLayout
+                        android:id="@+id/layoutSettingsNav"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <!-- TAB 1: Appearance & Themes -->
-                        <LinearLayout
-                            android:id="@+id/layoutTabAppearance"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical">
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/tilCockpitTitle"
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:hint="@string/settings_cockpit_hint">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editCockpitTitle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:maxLength="40"
-                                    android:singleLine="true"
-                                    android:textColor="@color/hud_text_primary" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_theme"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupHudTheme"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchAutoDayNight"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_auto_theme"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <LinearLayout
-                                android:id="@+id/layoutDayNightPickers"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:background="#12FFFFFF"
-                                android:orientation="vertical"
-                                android:padding="10dp"
-                                android:visibility="gone">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:text="@string/settings_day_theme_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupDayTheme"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:text="@string/settings_night_theme_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupNightTheme"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_eq_style"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupEqStyle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_eq_color"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupEqColor"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_dock_style"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupDockStyle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_visuals"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchMatrixRain"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_matrix_rain"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchAmbientFlow"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_ambient_flow"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_rain_speed_label"
-                                    android:textColor="@color/hud_text_primary" />
-
-                                <TextView
-                                    android:id="@+id/tvRainSpeedVal"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/orbitron_bold"
-                                    android:textColor="@color/hud_primary" />
-                            </LinearLayout>
-
-                            <com.google.android.material.slider.Slider
-                                android:id="@+id/sliderRainSpeed"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:stepSize="1"
-                                android:valueFrom="4"
-                                android:valueTo="20" />
-                        </LinearLayout>
-
-                        <!-- TAB 2: Driving & Auto Screensaver -->
-                        <LinearLayout
-                            android:id="@+id/layoutTabDriving"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchStartupSweep"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_startup_sweep"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_speed_limit"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupSpeedLimit"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_dimmer"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupDimmer"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_auto_zen"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupAutoZenDelay"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <LinearLayout
-                                android:id="@+id/layoutAutoZenOptions"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="vertical"
-                                android:visibility="gone">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_auto_zen_condition_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="13sp" />
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupAutoZenCondition"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_auto_zen_mode_label"
-                                    android:textColor="@color/hud_text_secondary"
-                                    android:textSize="13sp" />
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupAutoZenMode"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-
-                                <com.google.android.material.materialswitch.MaterialSwitch
-                                    android:id="@+id/switchAutoZenWake"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_switch_auto_zen_wake"
-                                    android:textColor="@color/hud_text_primary"
-                                    android:textSize="14sp" />
-                            </LinearLayout>
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchZenShowMedia"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_zen_show_media"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-                        </LinearLayout>
-
-                        <!-- TAB 3: System, Units, Dock & Updates -->
-                        <LinearLayout
-                            android:id="@+id/layoutTabSystem"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_locale_units"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="15sp" />
-
-                            <com.google.android.material.chip.ChipGroup
-                                android:id="@+id/chipGroupLanguage"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                app:selectionRequired="true"
-                                app:singleSelection="true" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupTimeFormat"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="14dp"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-
-                                <com.google.android.material.chip.ChipGroup
-                                    android:id="@+id/chipGroupTempUnit"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    app:selectionRequired="true"
-                                    app:singleSelection="true" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_dock"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickDock0"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Btn 1: Maps"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickDock1"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Btn 2: YT Music"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickDock2"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Btn 3: YouTube"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickDock3"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Btn 4: Chrome"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnPickDefaultMusic"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:ellipsize="end"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:maxLines="1"
-                                android:text="Default Music App: YT Music"
-                                android:textSize="12sp"
-                                app:icon="@drawable/ic_music_note"
-                                app:iconSize="16dp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_section_split"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="14sp" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickSplitLeft"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Left: Maps"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnSwapSplit"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="48dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginHorizontal="6dp"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:paddingHorizontal="0dp"
-                                    android:text="⇄"
-                                    android:textSize="15sp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnPickSplitRight"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="Right: YT Music"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnLaunchSplitNow"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:text="@string/split_launch_now"
-                                    android:textSize="12sp"
-                                    app:icon="@drawable/ic_split_screen"
-                                    app:iconSize="16dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnGrantSplitAccess"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/split_grant_access"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchDock4Split"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:fontFamily="@font/chakra_petch_medium"
-                                android:text="@string/settings_switch_dock4_split"
-                                android:textColor="@color/hud_text_primary"
-                                android:textSize="13sp" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnOpenBatteryOpt"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="@string/settings_btn_battery_opt"
-                                    android:textSize="12sp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnOpenMusicAppInfo"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:maxLines="1"
-                                    android:text="@string/settings_btn_music_app_info"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnGrantGps"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="8dp"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_btn_gps_perm" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnGrantMedia"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="8dp"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_btn_media_perm"
-                                    android:visibility="gone" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnOpenAndroidSettings"
-                                    style="?attr/materialButtonOutlinedStyle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="8dp"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_medium"
-                                    android:text="@string/settings_btn_car_settings" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnChooseDefaultHome"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:fontFamily="@font/chakra_petch_bold"
-                                    android:text="@string/settings_btn_default_home"
-                                    android:textColor="#041509" />
-                            </LinearLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCheckUpdate"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_btn_check_update" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnViewCrashLog"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:fontFamily="@font/chakra_petch_bold"
-                                android:text="@string/settings_btn_crash_log"
-                                android:textColor="#FFB74D"
-                                android:visibility="gone"
-                                app:strokeColor="#FFB74D" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:orientation="vertical" />
                 </ScrollView>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+
+            <ScrollView
+                android:id="@+id/scrollSettingsBody"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="16dp">
+
+                <LinearLayout
+                    android:id="@+id/layoutSettingsPage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/overlayChooser"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#B3000000"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="20dp"
+            android:visibility="gone" />
     </FrameLayout>
 
 </FrameLayout>

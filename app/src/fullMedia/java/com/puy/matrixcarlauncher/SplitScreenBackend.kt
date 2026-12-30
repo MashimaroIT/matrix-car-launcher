@@ -7,15 +7,19 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 
 object SplitScreenBackend {
 
     const val SUPPORTS_SPLIT_ACTION = true
+    private const val TAG = "SplitScreen"
+    private const val FIRST_APP_TIMEOUT_MS = 6000L
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
-    private var isHomeInForeground = false
+    internal var isHomeInForeground = false
+        private set
     private var lastLaunchElapsedMs = 0L
     private var pendingStep1: Runnable? = null
     private var pendingStep2: Runnable? = null
@@ -80,6 +84,11 @@ object SplitScreenBackend {
             return
         }
 
+        if (firstPkg == secondPkg) {
+            Toast.makeText(context, context.getString(R.string.split_same_app), Toast.LENGTH_LONG).show()
+            return
+        }
+
         val svc = CarSplitScreenService.instance
         if (svc == null || !isServiceEnabled(context)) {
             Toast.makeText(context, context.getString(R.string.split_need_perm), Toast.LENGTH_LONG).show()
@@ -94,14 +103,28 @@ object SplitScreenBackend {
         try {
             appCtx.startActivity(firstIntent)
 
-            val step1 = Runnable {
+            val step1 = object : Runnable { override fun run() {
+                val self = this
                 pendingStep1 = null
-                // Abort if the user returned to Home launcher so Home is NEVER forced into split-screen
-                if (isHomeInForeground) return@Runnable
-                val activeSvc = CarSplitScreenService.instance ?: return@Runnable
+                // Home still in front means the first app is slow to open (coming back to Home cancels
+                // this runnable), so wait for it. Home is NEVER forced into split-screen.
+                if (isHomeInForeground) {
+                    if (SystemClock.elapsedRealtime() - now < FIRST_APP_TIMEOUT_MS) {
+                        pendingStep1 = self
+                        mainHandler.postDelayed(self, 250L)
+                    }
+                    return
+                }
+                val activeSvc = CarSplitScreenService.instance ?: return
                 if (!activeSvc.toggleSplitScreen()) {
-                    Toast.makeText(appCtx, appCtx.getString(R.string.split_failed), Toast.LENGTH_SHORT).show()
-                    return@Runnable
+                    // Newer Android versions reject the toggle, so pair the apps with launch-adjacent
+                    Log.i(TAG, "Split toggle rejected, using launch-adjacent")
+                    try {
+                        appCtx.startActivity(SplitPairActivity.intent(appCtx, firstPkg, secondPkg))
+                    } catch (_: Exception) {
+                        Toast.makeText(appCtx, appCtx.getString(R.string.split_failed), Toast.LENGTH_SHORT).show()
+                    }
+                    return
                 }
 
                 val step2 = Runnable {
@@ -115,7 +138,7 @@ object SplitScreenBackend {
                 }
                 pendingStep2 = step2
                 mainHandler.postDelayed(step2, 800L)
-            }
+            } }
             pendingStep1 = step1
             mainHandler.postDelayed(step1, 700L)
         } catch (_: Exception) {

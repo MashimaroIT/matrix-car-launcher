@@ -2,13 +2,10 @@
 <resources>
     <!-- Standard 9-inch / 720p car head unit proportions -->
     <dimen name="hud_root_padding">12dp</dimen>
-    <dimen name="hud_topbar_height">28dp</dimen>
     <dimen name="hud_section_gap">8dp</dimen>
     <dimen name="hud_card_gap">9dp</dimen>
     <dimen name="hud_card_padding">12dp</dimen>
-    <dimen name="hud_card_clock_padding">14dp</dimen>
     <dimen name="hud_compass_height">30dp</dimen>
-    <dimen name="hud_eq_height">80dp</dimen>
     <dimen name="hud_media_quick_row_height">46dp</dimen>
     <dimen name="hud_media_quick_btn_height">42dp</dimen>
     <dimen name="hud_media_ctrl_row_height">60dp</dimen>
@@ -18,21 +15,20 @@
     <dimen name="hud_dock_gap">8dp</dimen>
     <dimen name="hud_dock_icon_size">26dp</dimen>
 
-    <dimen name="hud_text_topbar">12sp</dimen>
-    <dimen name="hud_text_card_header">11sp</dimen>
-    <dimen name="hud_text_telemetry_label">10sp</dimen>
-    <dimen name="hud_text_telemetry_value">12sp</dimen>
-    <dimen name="hud_text_trip">11sp</dimen>
-    <dimen name="hud_text_clock">56sp</dimen>
-    <dimen name="hud_text_seconds">20sp</dimen>
+    <dimen name="hud_text_telemetry_label">12sp</dimen>
+    <dimen name="hud_text_telemetry_value">18sp</dimen>
+    <dimen name="hud_text_clock">34sp</dimen>
+    <dimen name="hud_text_ampm">15sp</dimen>
     <dimen name="hud_text_date">15sp</dimen>
-    <dimen name="hud_text_weather_emoji">22sp</dimen>
-    <dimen name="hud_weather_icon_box">38dp</dimen>
-    <dimen name="hud_text_weather_place">13sp</dimen>
-    <dimen name="hud_text_weather_cond">12sp</dimen>
+    <dimen name="hud_text_weather_emoji">26sp</dimen>
     <dimen name="hud_text_weather_temp">26sp</dimen>
-    <dimen name="hud_text_weather_details">12sp</dimen>
-    <dimen name="hud_text_media_title">17sp</dimen>
-    <dimen name="hud_text_media_artist">12sp</dimen>
+    <dimen name="hud_text_media_title">20sp</dimen>
+    <dimen name="hud_text_media_artist">14sp</dimen>
     <dimen name="hud_text_dock">13sp</dimen>
+    <dimen name="hud_strip_height">62dp</dimen>
+    <dimen name="hud_ampm_bottom">12dp</dimen>
+    <dimen name="hud_stats_width">132dp</dimen>
+    <dimen name="hud_text_strip_small">13sp</dimen>
+    <dimen name="hud_weather_place_max">190dp</dimen>
+    <dimen name="hud_weather_cond_max">140dp</dimen>
 </resources>

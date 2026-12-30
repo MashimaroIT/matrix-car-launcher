@@ -29,6 +29,8 @@ class HudCardView @JvmOverloads constructor(
     private var flowAngle = 0f
     private var phaseOffsetDeg = 0f
 
+    private var panelAlpha = 224
+
     private var alertActive = false
     private var alertPulse = 0f
 
@@ -67,6 +69,23 @@ class HudCardView @JvmOverloads constructor(
         ambientFlowEnabled = ambientFlow
         phaseOffsetDeg = phaseOffset
         invalidate()
+    }
+
+    /** Off for cards that should sit back: only the fill is drawn, no glowing edge. */
+    var showFrame: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    fun setPanelOpacity(pct: Int) {
+        val next = (pct.coerceIn(0, 100) * 255 + 50) / 100
+        if (next != panelAlpha) {
+            panelAlpha = next
+            invalidate()
+        }
     }
 
     fun setAmbientAngle(angleDeg: Float) {
@@ -119,12 +138,18 @@ class HudCardView @JvmOverloads constructor(
         path.lineTo(inset, inset + cut)
         path.close()
 
+        val panelColor = ColorUtils.setAlphaComponent(theme.panelBgColor, panelAlpha)
         fillPaint.color = if (alertActive) {
-            ColorUtils.blendARGB(theme.panelBgColor, Color.argb(208, 42, 6, 10), 0.35f + alertPulse * 0.35f)
+            ColorUtils.blendARGB(panelColor, Color.argb(208, 42, 6, 10), 0.35f + alertPulse * 0.35f)
         } else {
-            theme.panelBgColor
+            panelColor
         }
         canvas.drawPath(path, fillPaint)
+
+        if (!showFrame && !alertActive) {
+            super.onDraw(canvas)
+            return
+        }
 
         val bracket = cut * 1.45f
 
@@ -162,18 +187,18 @@ class HudCardView @JvmOverloads constructor(
             borderPaint.strokeWidth = 3.2f
             canvas.drawPath(path, borderPaint)
 
-            // 3. Crisp white-hot core
-            corePaint.color = theme.headColor
+            // 3. Crisp hot core
+            corePaint.color = theme.edgeColor
             corePaint.alpha = 235
             corePaint.strokeWidth = 1.25f
             canvas.drawPath(path, corePaint)
             corePaint.alpha = 255
 
-            // Top-left bright white-ice core corner + bottom-right matching neon-white corner (monochrome Tron look)
+            // Bright corners; Tron Ares keeps them red because white edges wash the red out
             borderPaint.strokeWidth = 2.4f
             cornerPaint.shader = null
-            cornerPaint.color = theme.headColor
-            corePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.headColor, 0.72f)
+            cornerPaint.color = theme.edgeColor
+            corePaint.color = ColorUtils.blendARGB(theme.primaryColor, theme.edgeColor, 0.72f)
             corePaint.strokeWidth = 4.5f
             corePaint.strokeCap = Paint.Cap.SQUARE
             drawCorners(canvas, w, h, inset, cut, bracket, cornerPaint, corePaint)

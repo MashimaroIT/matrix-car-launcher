@@ -27,9 +27,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.Editable
 import android.text.InputType
-import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -49,8 +47,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.puy.matrixcarlauncher.databinding.ActivityMainBinding
 import java.io.File
 import java.text.SimpleDateFormat
@@ -68,6 +64,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private lateinit var prefs: LauncherPrefs
     private lateinit var weatherFetcher: WeatherFetcher
     private lateinit var appsAdapter: AppsGridAdapter
+    private lateinit var settingsPanel: SettingsPanel
 
     private var locationManager: LocationManager? = null
     private var connectivityManager: ConnectivityManager? = null
@@ -79,7 +76,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var gpsHandler: Handler? = null
     private val bgExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
-    private var currentTheme = CarHudTheme.MATRIX_GREEN
+    internal var currentTheme = CarHudTheme.MATRIX_GREEN
+        private set
     private var lastGpsBearingUpdateMs = 0L
     private var lastWeatherFetchMs = 0L
     private var lastLat: Double? = null
@@ -104,16 +102,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private var editingDockSlot: Int? = null
     private var returnToSettingsAfterPick = false
-    private var suppressSettingsListeners = false
     private var isResumedState = false
     private var isWindowFocused = false
     private var screenReceiverRegistered = false
     private var locationStarted = false
 
-    private var speedLimitCustomChip: Chip? = null
     private var pendingInstallApkFile: File? = null
+    internal var isCheckingUpdate = false
+        private set
     private var zenMode = ZenMode.NORMAL
-    private var currentSettingsTab = 0
     private var isMediaPlaying = false
     private var isSeekingMedia = false
     private var latestMediaState: NowPlayingState? = null
@@ -127,7 +124,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var ambientFlowAngle = 0f
     private var alertPulseTick = 0f
 
-    private val dockDefaults = listOf(
+    internal val dockDefaults = listOf(
         DockDefault(0, "com.google.android.apps.maps", "Maps"),
         DockDefault(1, "com.google.android.apps.youtube.music", "YouTube Music"),
         DockDefault(2, "com.google.android.youtube", "YouTube"),
@@ -135,6 +132,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     )
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val openPlayerIfSilent = Runnable {
+        if (isResumedState && !MediaCommon.isMusicActive(this)) launchDefaultMusicPlayer()
+    }
 
     private val fadeZenHintRunnable = Runnable {
         if (zenMode != ZenMode.NORMAL) {
@@ -168,8 +169,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
             if (currentTheme.isRainbow && prefs.ambientBorderFlow) {
                 ambientFlowAngle = (ambientFlowAngle + 4.5f) % 360f
-                binding.cardClock.setAmbientAngle(ambientFlowAngle)
-                binding.cardWeather.setAmbientAngle(ambientFlowAngle)
                 binding.cardMedia.setAmbientAngle(ambientFlowAngle)
                 if (!isOverSpeed) {
                     binding.cardSpeed.setAmbientAngle(ambientFlowAngle)
@@ -267,7 +266,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         gpsHandler = Handler(gpsThread!!.looper)
 
         setupAppsDrawer()
-        setupSettingsPanel()
+        settingsPanel = SettingsPanel(this, binding, prefs)
+        // Five readings do not fit a low screen; altitude is the one a driver needs least
+        binding.boxAltitude.visibility =
+            if (resources.configuration.screenHeightDp < 560) View.GONE else View.VISIBLE
         setupControls()
         applyCurrentTheme()
         applyNightDimmer()
@@ -281,8 +283,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    binding.overlaySettings.visibility == View.VISIBLE ->
-                        binding.overlaySettings.visibility = View.GONE
+                    settingsPanel.isVisible -> settingsPanel.handleBack()
                     binding.overlayAllApps.visibility == View.VISIBLE ->
                         closeAllAppsDrawer()
                     zenMode != ZenMode.NORMAL ->
@@ -297,6 +298,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.speedGauge.post { binding.speedGauge.playStartupSweep() }
         }
 
+        // Changing the language recreates the activity: come back to the same settings page
+        savedInstanceState?.getString(STATE_SETTINGS_PAGE)?.let { openSettings(SettingsPanel.Page.valueOf(it)) }
+
         if (!hasLocationPermission()) {
             binding.tvGpsStatus.text = getString(R.string.gps_need_perm)
             requestLocationPermission.launch(
@@ -306,6 +310,11 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 )
             )
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (settingsPanel.isVisible) outState.putString(STATE_SETTINGS_PAGE, settingsPanel.page.name)
     }
 
     override fun onUserInteraction() {
@@ -328,6 +337,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
         // Delay GPS/sensor re-bind slightly on ACC ON so car head unit drivers settle cleanly without ANR.
         resumeActiveWork(delayHardwareMs = 1100L)
+        // Permission rows may have changed while the driver was in the system settings
+        settingsPanel.refresh()
     }
 
     override fun onPause() {
@@ -513,504 +524,102 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.btnCloseAllApps.setOnClickListener { closeAllAppsDrawer() }
     }
 
-    private fun populateThemeChipGroup(group: com.google.android.material.chip.ChipGroup) {
-        CarHudTheme.entries.forEach { theme ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(theme.labelRes)
-                tag = theme
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            group.addView(chip)
-        }
-    }
-
-    private fun setupSettingsPanel() {
-        populateThemeChipGroup(binding.chipGroupHudTheme)
-        populateThemeChipGroup(binding.chipGroupDayTheme)
-        populateThemeChipGroup(binding.chipGroupNightTheme)
-
-        EqStyle.entries.forEach { eq ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(eq.labelRes)
-                tag = eq
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupEqStyle.addView(chip)
-        }
-
-        EqColorMode.entries.forEach { mode ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(mode.labelRes)
-                tag = mode
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupEqColor.addView(chip)
-        }
-
-        DockStyle.entries.forEach { style ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(style.labelRes)
-                tag = style
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupDockStyle.addView(chip)
-        }
-
-        // Speed Limit Presets (km/h) + Custom
-        val speedPresets = listOf(0, 60, 80, 100, 120, 140)
-        speedPresets.forEach { limit ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = if (limit == 0) getString(R.string.speed_limit_off) else limit.toString()
-                tag = limit
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupSpeedLimit.addView(chip)
-        }
-        speedLimitCustomChip = Chip(this).apply {
-            id = View.generateViewId()
-            text = getString(R.string.speed_limit_custom)
-            tag = -1
-            isCheckable = true
-            setEnsureMinTouchTargetSize(false)
-            setOnClickListener {
-                if (!suppressSettingsListeners) {
-                    showCustomSpeedLimitDialog()
-                }
-            }
-        }
-        binding.chipGroupSpeedLimit.addView(speedLimitCustomChip)
-
-        // Night Dimmer presets
-        NightDimmerLevel.entries.forEach { level ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(level.labelRes)
-                tag = level
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupDimmer.addView(chip)
-        }
-
-        // Auto Screensaver delay presets (when idle & no media playing)
-        listOf(
-            0 to R.string.auto_zen_off,
-            15 to R.string.auto_zen_15s,
-            30 to R.string.auto_zen_30s,
-            60 to R.string.auto_zen_1m,
-            120 to R.string.auto_zen_2m,
-            300 to R.string.auto_zen_5m
-        ).forEach { (sec, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = sec
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupAutoZenDelay.addView(chip)
-        }
-
-        // Auto Screensaver activation trigger (Only when no music playing vs Always when idle)
-        listOf(
-            true to R.string.auto_zen_cond_no_media,
-            false to R.string.auto_zen_cond_always
-        ).forEach { (onlyNoMedia, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = onlyNoMedia
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupAutoZenCondition.addView(chip)
-        }
-
-        // Auto Screensaver target style (Minimal vs Pure)
-        listOf(
-            LauncherPrefs.AUTO_ZEN_MODE_MINIMAL to R.string.auto_zen_mode_minimal,
-            LauncherPrefs.AUTO_ZEN_MODE_PURE to R.string.auto_zen_mode_pure
-        ).forEach { (modeKey, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = modeKey
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupAutoZenMode.addView(chip)
-        }
-
-        // Language chips (System Auto / TH / EN)
-        listOf(
-            "" to R.string.lang_auto,
-            "th" to R.string.lang_th,
-            "en" to R.string.lang_en
-        ).forEach { (tagCode, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = tagCode
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupLanguage.addView(chip)
-        }
-
-        // Time format chips (24h / 12h)
-        listOf(true to R.string.time_24h, false to R.string.time_12h).forEach { (is24h, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = is24h
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupTimeFormat.addView(chip)
-        }
-
-        // Temperature unit chips (°C / °F)
-        listOf(false to R.string.temp_c, true to R.string.temp_f).forEach { (isF, resId) ->
-            val chip = Chip(this).apply {
-                id = View.generateViewId()
-                text = getString(resId)
-                tag = isF
-                isCheckable = true
-                setEnsureMinTouchTargetSize(false)
-            }
-            binding.chipGroupTempUnit.addView(chip)
-        }
-
-        binding.btnTabAppearance.setOnClickListener { selectSettingsTab(0) }
-        binding.btnTabDriving.setOnClickListener { selectSettingsTab(1) }
-        binding.btnTabSystem.setOnClickListener { selectSettingsTab(2) }
-
-        // Listeners
-        binding.chipGroupHudTheme.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val chip = group.findViewById<Chip>(checkedIds.first())
-            val selected = chip?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
-            if (prefs.autoDayNightTheme) {
-                prefs.autoDayNightTheme = false
-                suppressSettingsListeners = true
-                binding.switchAutoDayNight.isChecked = false
-                binding.layoutDayNightPickers.visibility = View.GONE
-                suppressSettingsListeners = false
-                Toast.makeText(this, R.string.settings_auto_theme_disabled_toast, Toast.LENGTH_SHORT).show()
-            }
-            prefs.theme = selected
-            applyCurrentTheme()
-        }
-
-        binding.switchAutoDayNight.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.autoDayNightTheme = checked
-            binding.layoutDayNightPickers.visibility = if (checked) View.VISIBLE else View.GONE
-            applyCurrentTheme()
-        }
-
-        binding.chipGroupDayTheme.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
-            prefs.dayTheme = selected
-            applyCurrentTheme()
-        }
-
-        binding.chipGroupNightTheme.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? CarHudTheme ?: return@setOnCheckedStateChangeListener
-            prefs.nightTheme = selected
-            applyCurrentTheme()
-        }
-
-        binding.chipGroupEqStyle.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? EqStyle ?: return@setOnCheckedStateChangeListener
-            prefs.eqStyle = selected
-            binding.audioSpectrum.setEqStyle(selected)
-        }
-
-        binding.chipGroupEqColor.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? EqColorMode ?: return@setOnCheckedStateChangeListener
-            prefs.eqColorMode = selected
-            binding.audioSpectrum.setEqColorMode(selected)
-        }
-
-        binding.chipGroupDockStyle.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val selected = group.findViewById<Chip>(checkedIds.first())?.tag as? DockStyle ?: return@setOnCheckedStateChangeListener
-            prefs.dockStyle = selected
-            applyDockStyle(selected)
-        }
-
-        binding.editCockpitTitle.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                if (suppressSettingsListeners) return
-                prefs.cockpitTitle = s?.toString().orEmpty()
-                binding.tvCockpitTitle.text = prefs.resolveCockpitTitle(currentTheme)
-            }
-        })
-
-        binding.switchMatrixRain.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.matrixEnabled = checked
-            applyCurrentTheme()
-        }
-
-        binding.switchAmbientFlow.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.ambientBorderFlow = checked
-            applyCurrentTheme()
-        }
-
-        binding.switchStartupSweep.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.startupSweepEnabled = checked
-        }
-
-        binding.sliderRainSpeed.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || suppressSettingsListeners) return@addOnChangeListener
-            val speed = value.toInt().coerceIn(4, 20) / 10f
-            prefs.rainSpeed = speed
-            binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", speed)
-            applyCurrentTheme()
-        }
-
-        binding.chipGroupSpeedLimit.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val tagVal = group.findViewById<Chip>(checkedIds.first())?.tag as? Int ?: return@setOnCheckedStateChangeListener
-            if (tagVal >= 0) {
-                prefs.speedLimitKmh = tagVal
-                speedLimitCustomChip?.text = getString(R.string.speed_limit_custom)
-                evaluateSpeedLimitAlert()
-            }
-        }
-
-        binding.chipGroupDimmer.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val level = group.findViewById<Chip>(checkedIds.first())?.tag as? NightDimmerLevel
-                ?: return@setOnCheckedStateChangeListener
-            prefs.nightDimmer = level
-            applyNightDimmer()
-        }
-
-        binding.chipGroupAutoZenDelay.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val delaySec = group.findViewById<Chip>(checkedIds.first())?.tag as? Int
-                ?: return@setOnCheckedStateChangeListener
-            prefs.autoZenDelaySeconds = delaySec
-            binding.layoutAutoZenOptions.visibility = if (delaySec > 0) View.VISIBLE else View.GONE
-            resetAutoZenIdleTimer()
-        }
-
-        binding.chipGroupAutoZenCondition.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val onlyNoMedia = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean
-                ?: return@setOnCheckedStateChangeListener
-            prefs.autoZenOnlyWhenNoMedia = onlyNoMedia
-            binding.switchAutoZenWake.visibility = if (onlyNoMedia) View.VISIBLE else View.GONE
-            resetAutoZenIdleTimer()
-        }
-
-        binding.chipGroupAutoZenMode.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val modeKey = group.findViewById<Chip>(checkedIds.first())?.tag as? String
-                ?: return@setOnCheckedStateChangeListener
-            prefs.autoZenTargetMode = modeKey
-        }
-
-        binding.switchAutoZenWake.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.autoZenWakeOnMedia = checked
-        }
-
-        binding.switchDock4Split.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.dockSlot4IsSplit = checked
-            refreshDockSlots()
-            applyDockStyle(prefs.dockStyle)
-        }
-        binding.switchZenShowMedia.setOnCheckedChangeListener { _, checked ->
-            if (suppressSettingsListeners) return@setOnCheckedChangeListener
-            prefs.zenShowMediaLabel = checked
-            updateZenMediaLabel()
-        }
-
-        binding.chipGroupLanguage.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val langTag = group.findViewById<Chip>(checkedIds.first())?.tag as? String ?: return@setOnCheckedStateChangeListener
-            val currentSelection = getSelectedLanguageSetting()
-            if (currentSelection != langTag) {
-                val locales = if (langTag.isEmpty()) {
-                    LocaleListCompat.getEmptyLocaleList()
-                } else {
-                    LocaleListCompat.forLanguageTags(langTag)
-                }
-                AppCompatDelegate.setApplicationLocales(locales)
-            }
-        }
-
-        binding.chipGroupTimeFormat.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val is24h = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean ?: return@setOnCheckedStateChangeListener
-            prefs.timeFormat24h = is24h
-            updateClockViews()
-        }
-
-        binding.chipGroupTempUnit.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (suppressSettingsListeners || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val isF = group.findViewById<Chip>(checkedIds.first())?.tag as? Boolean ?: return@setOnCheckedStateChangeListener
-            prefs.tempUnitFahrenheit = isF
-            loadCachedWeather()
-        }
-
-        binding.btnPickDock0.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 0, returnToSettings = true)
-        }
-        binding.btnPickDock1.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 1, returnToSettings = true)
-        }
-        binding.btnPickDock2.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 2, returnToSettings = true)
-        }
-        binding.btnPickDock3.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 4, returnToSettings = true)
-        }
-        binding.btnPickDefaultMusic.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 3, returnToSettings = true)
-        }
-        binding.btnPickSplitLeft.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 10, returnToSettings = true)
-        }
-        binding.btnPickSplitRight.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            openAllAppsDrawer(forDockSlot = 11, returnToSettings = true)
-        }
-        binding.btnSwapSplit.setOnClickListener {
-            val left = prefs.splitLeftPackage
-            prefs.splitLeftPackage = prefs.splitRightPackage
-            prefs.splitRightPackage = left
-            refreshDockSlots()
-        }
-        binding.btnLaunchSplitNow.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-            SplitScreenBackend.launchPair(this, prefs.splitLeftPackage, prefs.splitRightPackage)
-        }
-        if (SplitScreenBackend.SUPPORTS_SPLIT_ACTION) {
-            binding.btnGrantSplitAccess.visibility = View.VISIBLE
-            binding.btnGrantSplitAccess.setOnClickListener {
-                SplitScreenBackend.openAccessibilitySettings(this)
-            }
-        } else {
-            binding.btnGrantSplitAccess.visibility = View.GONE
-        }
-
-        binding.btnOpenBatteryOpt.setOnClickListener {
-            try {
-                startActivity(
-                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                )
-            } catch (_: Exception) {
-                try {
-                    startActivity(
-                        Intent(Settings.ACTION_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                } catch (_: Exception) {
-                }
-            }
-        }
-
-        binding.btnOpenMusicAppInfo.setOnClickListener {
-            val (pkg, _) = resolveDefaultMusicApp()
-            try {
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.fromParts("package", pkg, null)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                )
-            } catch (_: Exception) {
-                try {
-                    startActivity(
-                        Intent(Settings.ACTION_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                } catch (_: Exception) {
-                }
-            }
-        }
-
-        binding.btnCloseSettings.setOnClickListener {
-            binding.overlaySettings.visibility = View.GONE
-        }
-        binding.btnGrantGps.setOnClickListener {
-            requestLocationPermission.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
+    internal fun requestGpsPermission() {
+        requestLocationPermission.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
             )
-        }
+        )
+    }
 
-        if (MediaBackend.SUPPORTS_METADATA) {
-            binding.btnGrantMedia.visibility = View.VISIBLE
-            binding.btnGrantMedia.setOnClickListener {
-                MediaBackend.openAccessSettings(this)
-            }
-        } else {
-            binding.btnGrantMedia.visibility = View.GONE
-        }
-
-        binding.btnOpenAndroidSettings.setOnClickListener {
-            openAndroidSettings()
-        }
-        binding.btnChooseDefaultHome.setOnClickListener {
-            openDefaultHomeChooser()
-        }
-        val (_, localVerName) = AppUpdater.getCurrentVersionInfo(this)
-        binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localVerName)
-        binding.btnCheckUpdate.setOnClickListener {
-            startCheckForUpdates()
-        }
-        binding.btnViewCrashLog.setOnClickListener {
-            val log = CarLauncherApp.getLastCrashLog(this) ?: getString(R.string.crash_log_empty)
-            AlertDialog.Builder(this)
-                .setTitle(R.string.crash_log_title)
-                .setMessage(log)
-                .setPositiveButton(R.string.btn_close, null)
-                .setNegativeButton(R.string.crash_log_clear) { _, _ ->
-                    CarLauncherApp.clearCrashLog(this)
-                    binding.btnViewCrashLog.visibility = View.GONE
+    internal fun openBatterySettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                .show()
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                )
+            } catch (_: Exception) {
+            }
         }
     }
 
-    private fun showCustomSpeedLimitDialog() {
+    internal fun openMusicAppInfo() {
+        val (pkg, _) = resolveDefaultMusicApp()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", pkg, null)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    internal fun showCrashLog() {
+        val log = CarLauncherApp.getLastCrashLog(this) ?: getString(R.string.crash_log_empty)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.crash_log_title)
+            .setMessage(log)
+            .setPositiveButton(R.string.btn_close, null)
+            .setNegativeButton(R.string.crash_log_clear) { _, _ ->
+                CarLauncherApp.clearCrashLog(this)
+                settingsPanel.refresh()
+            }
+            .show()
+            .tintButtons(currentTheme.primaryColor)
+    }
+
+    /** Crash logs from an older build are no longer relevant once the app has been updated. */
+    private fun dropOutdatedCrashLog() {
+        val appVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageManager.getPackageInfo(packageName, 0).longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+        }
+        if (CarLauncherApp.getCrashAppVersion(this) != appVersion) {
+            CarLauncherApp.clearCrashLog(this)
+            CarLauncherApp.setCrashAppVersion(this, appVersion)
+        }
+    }
+
+    internal fun isDefaultHome(): Boolean {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == packageName
+    }
+
+    internal fun selectLanguage(tag: String) {
+        if (tag == getSelectedLanguageSetting()) return
+        AppCompatDelegate.setApplicationLocales(
+            if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
+        )
+    }
+
+    private fun openSettings(page: SettingsPanel.Page = settingsPanel.page) {
+        dropOutdatedCrashLog()
+        settingsPanel.open(page)
+    }
+
+    internal fun showCustomSpeedLimitDialog() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = getString(R.string.speed_limit_dialog_hint)
@@ -1026,20 +635,15 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 val raw = input.text?.toString()?.trim()?.toIntOrNull()
                 if (raw == null || (raw != 0 && (raw < 20 || raw > 220))) {
                     Toast.makeText(this, R.string.speed_limit_invalid, Toast.LENGTH_SHORT).show()
-                    syncSpeedLimitChips()
                 } else {
                     prefs.speedLimitKmh = raw
-                    syncSpeedLimitChips()
                     evaluateSpeedLimitAlert()
+                    settingsPanel.refresh()
                 }
             }
-            .setNegativeButton(R.string.btn_cancel) { _, _ ->
-                syncSpeedLimitChips()
-            }
-            .setOnCancelListener {
-                syncSpeedLimitChips()
-            }
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
+            .tintButtons(currentTheme.primaryColor)
     }
 
     private fun setupControls() {
@@ -1075,6 +679,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 }
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show()
+                .tintButtons(currentTheme.primaryColor)
         }
 
         binding.cardWeather.setOnClickListener {
@@ -1100,11 +705,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
         binding.btnMediaPlayPause.setOnClickListener {
             val state = latestMediaState
-            if (MediaBackend.SUPPORTS_METADATA && state?.hasAccess == true && !MediaBackend.hasActiveSession(this)) {
+            val wasPlaying = MediaCommon.isMusicActive(this)
+            val hasSession = MediaBackend.hasActiveSession(this)
+            if (MediaBackend.SUPPORTS_METADATA && state?.hasAccess == true && !hasSession && !wasPlaying) {
                 launchDefaultMusicPlayer()
             } else {
                 MediaBackend.togglePlayPause(this)
                 mainHandler.postDelayed({ scheduleAsyncStatusRefresh() }, 250L)
+                mainHandler.removeCallbacks(openPlayerIfSilent)
+                // Without a session the play key may reach no app at all
+                if (!hasSession && !wasPlaying) mainHandler.postDelayed(openPlayerIfSilent, 2000L)
             }
         }
         binding.btnMediaNext.setOnClickListener {
@@ -1175,9 +785,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
             view.setOnLongClickListener {
                 if (idx == 3 && prefs.dockSlot4IsSplit) {
-                    syncSettingsUi()
-                    selectSettingsTab(2)
-                    binding.overlaySettings.visibility = View.VISIBLE
+                    openSettings(SettingsPanel.Page.SHORTCUTS)
                 } else {
                     openAllAppsDrawer(forDockSlot = def.slotIndex)
                 }
@@ -1186,41 +794,29 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
 
         binding.dockBtnSettings.setOnClickListener {
-            syncSettingsUi()
-            selectSettingsTab(currentSettingsTab)
-            binding.overlaySettings.visibility = View.VISIBLE
+            openSettings()
         }
         binding.dockBtnAllApps.setOnClickListener {
             openAllAppsDrawer(forDockSlot = null)
         }
-        binding.btnDimmerToggle.setOnClickListener {
-            val next = when (prefs.nightDimmer) {
-                NightDimmerLevel.OFF -> NightDimmerLevel.MEDIUM
-                NightDimmerLevel.MEDIUM -> NightDimmerLevel.DEEP
-                NightDimmerLevel.DEEP -> NightDimmerLevel.OFF
-            }
-            prefs.nightDimmer = next
-            applyNightDimmer()
-            Toast.makeText(
-                this,
-                getString(R.string.dimmer_toast_fmt, getString(next.labelRes)),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-        binding.btnZenToggle.setOnClickListener {
-            val next = when (zenMode) {
-                ZenMode.NORMAL -> ZenMode.MINIMAL
-                ZenMode.MINIMAL -> ZenMode.PURE
-                ZenMode.PURE -> ZenMode.NORMAL
-            }
-            setZenMode(next)
+        binding.tvMainClock.setOnLongClickListener {
+            startScreenSaver()
+            true
         }
         binding.zenOverlay.setOnClickListener {
             setZenMode(ZenMode.NORMAL)
         }
     }
 
-    private fun resetAutoZenIdleTimer() {
+    internal fun startScreenSaver() {
+        settingsPanel.close()
+        setZenMode(screenSaverMode())
+    }
+
+    private fun screenSaverMode(): ZenMode =
+        if (prefs.autoZenTargetMode == LauncherPrefs.AUTO_ZEN_MODE_PURE) ZenMode.PURE else ZenMode.MINIMAL
+
+    internal fun resetAutoZenIdleTimer() {
         lastIdleResetElapsedMs = SystemClock.elapsedRealtime()
     }
 
@@ -1240,12 +836,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
         val elapsedIdleMs = SystemClock.elapsedRealtime() - lastIdleResetElapsedMs
         if (elapsedIdleMs >= delaySec * 1000L) {
-            val target = if (prefs.autoZenTargetMode == LauncherPrefs.AUTO_ZEN_MODE_PURE) {
-                ZenMode.PURE
-            } else {
-                ZenMode.MINIMAL
-            }
-            setZenMode(target, isAuto = true)
+            setZenMode(screenSaverMode(), isAuto = true)
         }
     }
 
@@ -1256,12 +847,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             resetAutoZenIdleTimer()
         }
         val showHud = (mode == ZenMode.NORMAL)
-        val iconRes = when (mode) {
-            ZenMode.NORMAL -> R.drawable.ic_eye
-            ZenMode.MINIMAL -> R.drawable.ic_eye_off
-            ZenMode.PURE -> R.drawable.ic_apps
-        }
-        binding.btnZenToggle.setImageResource(iconRes)
+        binding.layoutStripInfo.visibility = if (showHud) View.VISIBLE else View.INVISIBLE
+        applyCardOpacity()
 
         if (showHud) {
             mainHandler.removeCallbacks(fadeZenHintRunnable)
@@ -1295,91 +882,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun checkChipByTag(group: com.google.android.material.chip.ChipGroup, targetTag: Any) {
-        for (i in 0 until group.childCount) {
-            val chip = group.getChildAt(i) as? Chip
-            if (chip?.tag == targetTag) {
-                group.check(chip.id)
-                return
-            }
-        }
-    }
-
-    private fun syncSpeedLimitChips() {
-        val prev = suppressSettingsListeners
-        suppressSettingsListeners = true
-        try {
-            val limit = prefs.speedLimitKmh
-            val presets = setOf(0, 60, 80, 100, 120, 140)
-            if (limit in presets) {
-                speedLimitCustomChip?.text = getString(R.string.speed_limit_custom)
-                checkChipByTag(binding.chipGroupSpeedLimit, limit)
-            } else {
-                speedLimitCustomChip?.let {
-                    it.text = getString(R.string.speed_limit_custom_fmt, limit)
-                    binding.chipGroupSpeedLimit.check(it.id)
-                }
-            }
-        } finally {
-            suppressSettingsListeners = prev
-        }
-    }
-
-    private fun syncSettingsUi() {
-        suppressSettingsListeners = true
-        try {
-            checkChipByTag(binding.chipGroupHudTheme, prefs.theme)
-            binding.switchAutoDayNight.isChecked = prefs.autoDayNightTheme
-            binding.layoutDayNightPickers.visibility = if (prefs.autoDayNightTheme) View.VISIBLE else View.GONE
-            checkChipByTag(binding.chipGroupDayTheme, prefs.dayTheme)
-            checkChipByTag(binding.chipGroupNightTheme, prefs.nightTheme)
-
-            checkChipByTag(binding.chipGroupEqStyle, prefs.eqStyle)
-            checkChipByTag(binding.chipGroupEqColor, prefs.eqColorMode)
-            checkChipByTag(binding.chipGroupDockStyle, prefs.dockStyle)
-
-            binding.editCockpitTitle.setText(prefs.cockpitTitle)
-            binding.switchMatrixRain.isChecked = prefs.matrixEnabled
-            binding.switchAmbientFlow.isChecked = prefs.ambientBorderFlow
-            binding.switchStartupSweep.isChecked = prefs.startupSweepEnabled
-
-            val step = (prefs.rainSpeed * 10f).roundToInt().coerceIn(4, 20)
-            binding.sliderRainSpeed.value = step.toFloat()
-            binding.tvRainSpeedVal.text = String.format(Locale.US, "%.1fx", step / 10f)
-
-            checkChipByTag(binding.chipGroupDimmer, prefs.nightDimmer)
-            val autoZenSec = prefs.autoZenDelaySeconds
-            checkChipByTag(binding.chipGroupAutoZenDelay, autoZenSec)
-            binding.layoutAutoZenOptions.visibility = if (autoZenSec > 0) View.VISIBLE else View.GONE
-            val onlyNoMedia = prefs.autoZenOnlyWhenNoMedia
-            checkChipByTag(binding.chipGroupAutoZenCondition, onlyNoMedia)
-            checkChipByTag(binding.chipGroupAutoZenMode, prefs.autoZenTargetMode)
-            binding.switchAutoZenWake.isChecked = prefs.autoZenWakeOnMedia
-            binding.switchAutoZenWake.visibility = if (onlyNoMedia) View.VISIBLE else View.GONE
-            binding.switchZenShowMedia.isChecked = prefs.zenShowMediaLabel
-            binding.switchDock4Split.isChecked = prefs.dockSlot4IsSplit
-            checkChipByTag(binding.chipGroupLanguage, getSelectedLanguageSetting())
-            checkChipByTag(binding.chipGroupTimeFormat, prefs.timeFormat24h)
-            checkChipByTag(binding.chipGroupTempUnit, prefs.tempUnitFahrenheit)
-
-            val appVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                packageManager.getPackageInfo(packageName, 0).longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
-            }
-            if (CarLauncherApp.getCrashAppVersion(this) != appVersion) {
-                CarLauncherApp.clearCrashLog(this)
-                CarLauncherApp.setCrashAppVersion(this, appVersion)
-            }
-            binding.btnViewCrashLog.visibility =
-                if (CarLauncherApp.getLastCrashLog(this) != null) View.VISIBLE else View.GONE
-        } finally {
-            suppressSettingsListeners = false
-        }
-        syncSpeedLimitChips()
-    }
-
     private fun resolveActiveTheme(): CarHudTheme {
         return if (prefs.autoDayNightTheme) {
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -1397,31 +899,27 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun applyNightDimmer() {
+    internal fun applyNightDimmer() {
         val level = prefs.nightDimmer
         binding.dimmerOverlay.alpha = level.overlayAlpha
-        val iconColor = when (level) {
-            NightDimmerLevel.OFF -> if (currentTheme.isTron) currentTheme.headColor else currentTheme.primaryColor
-            NightDimmerLevel.MEDIUM -> Color.parseColor("#FFD740")
-            NightDimmerLevel.DEEP -> Color.parseColor("#FF9100")
-        }
-        binding.btnDimmerToggle.setColorFilter(iconColor)
     }
 
-    private fun applyCurrentTheme() {
+    internal fun applyCurrentTheme() {
         currentTheme = resolveActiveTheme()
         val primary = currentTheme.primaryColor
-        val softPrimary = ColorUtils.setAlphaComponent(primary, 90)
         val strokeColorList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 130))
         val primaryColorList = ColorStateList.valueOf(primary)
 
         val ambient = prefs.ambientBorderFlow
         binding.tvCockpitTitle.text = prefs.resolveCockpitTitle(currentTheme)
-        binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
+        applyBackgroundSettings()
+        applyCardOpacity()
         binding.cardSpeed.setTheme(currentTheme, ambient, 0f)
         binding.cardClock.setTheme(currentTheme, ambient, 45f)
-        binding.cardWeather.setTheme(currentTheme, ambient, 90f)
         binding.cardMedia.setTheme(currentTheme, ambient, 135f)
+        // One glowing frame, on the speed card, so the eye lands there. Tron and Rainbow are about their edges.
+        binding.cardClock.showFrame = false
+        binding.cardMedia.showFrame = currentTheme.isTron || currentTheme.isRainbow
         binding.speedGauge.setTheme(currentTheme)
         binding.compassBar.setTheme(currentTheme)
         binding.audioSpectrum.setTheme(currentTheme)
@@ -1429,7 +927,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.audioSpectrum.setEqColorMode(prefs.eqColorMode)
 
         binding.ivGpsIcon.setColorFilter(primary)
-        binding.btnZenToggle.setColorFilter(if (currentTheme.isTron) currentTheme.headColor else primary)
         applyNightDimmer()
         binding.tvZenClock.setTextColor(currentTheme.headColor)
         binding.tvZenSpeed.setTextColor(if (currentTheme.isTron) currentTheme.accentColor else primary)
@@ -1437,7 +934,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         if (latestMediaState?.albumArt == null) {
             binding.ivMediaEmblem.setColorFilter(primary)
         }
-        binding.viewMediaAccentBar.setBackgroundColor(primary)
         binding.ivSettingsIcon.setColorFilter(Color.rgb(225, 240, 230))
         binding.ivAppsIcon.setColorFilter(primary)
         binding.tvAllAppsLabel.setTextColor(primary)
@@ -1445,90 +941,26 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvCompassBadge.setTextColor(primary)
         binding.tvMainClock.setTextColor(primary)
         binding.tvMediaSource.setTextColor(ColorUtils.blendARGB(primary, Color.WHITE, 0.35f))
-        binding.tvRainSpeedVal.setTextColor(primary)
-        binding.tvSettingsHeader.setTextColor(primary)
         binding.tvAppsDrawerTitle.setTextColor(primary)
-        binding.cardSettingsDialog.strokeColor = primary
-        binding.cardSettingsDialog.setCardBackgroundColor(
-            ColorUtils.blendARGB(Color.rgb(9, 13, 18), primary, 0.08f)
-        )
-        binding.tilCockpitTitle.boxStrokeColor = primary
-        binding.tilCockpitTitle.hintTextColor = primaryColorList
 
         binding.btnMediaPlayPause.backgroundTintList = primaryColorList
         binding.btnMediaPlayPause.iconTint = ColorStateList.valueOf(Color.rgb(4, 18, 8))
         binding.btnMediaPlayPause.rippleColor = ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
-        binding.btnChooseDefaultHome.backgroundTintList = primaryColorList
-        binding.btnChooseDefaultHome.setTextColor(Color.rgb(4, 18, 8))
-        binding.btnChooseDefaultHome.rippleColor = ColorStateList.valueOf(Color.argb(100, 255, 255, 255))
-
         val outlinedButtons = listOf(
             binding.btnMediaPrev,
             binding.btnMediaNext,
             binding.btnQuickYtMusic,
             binding.btnQuickAltPlayer,
             binding.btnMediaPermHint,
-            binding.btnCloseSettings,
-            binding.btnCloseAllApps,
-            binding.btnPickDock0,
-            binding.btnPickDock1,
-            binding.btnPickDock2,
-            binding.btnPickDock3,
-            binding.btnPickDefaultMusic,
-            binding.btnPickSplitLeft,
-            binding.btnSwapSplit,
-            binding.btnPickSplitRight,
-            binding.btnLaunchSplitNow,
-            binding.btnGrantSplitAccess,
-            binding.btnOpenBatteryOpt,
-            binding.btnOpenMusicAppInfo,
-            binding.btnGrantGps,
-            binding.btnGrantMedia,
-            binding.btnOpenAndroidSettings,
-            binding.btnCheckUpdate
+            binding.btnCloseAllApps
         )
         outlinedButtons.forEach { btn ->
             styleOutlinedButton(btn, primary, strokeColorList)
         }
 
-        listOf(
-            binding.chipGroupHudTheme,
-            binding.chipGroupDayTheme,
-            binding.chipGroupNightTheme,
-            binding.chipGroupEqStyle,
-            binding.chipGroupEqColor,
-            binding.chipGroupDockStyle,
-            binding.chipGroupSpeedLimit,
-            binding.chipGroupDimmer,
-            binding.chipGroupAutoZenDelay,
-            binding.chipGroupAutoZenCondition,
-            binding.chipGroupAutoZenMode,
-            binding.chipGroupLanguage,
-            binding.chipGroupTimeFormat,
-            binding.chipGroupTempUnit
-        ).forEach { group ->
-            styleChipGroup(group, primary)
-        }
-        styleSettingsTabs(primary)
-
-        // Slider & all Switches tint sync
-        binding.sliderRainSpeed.thumbTintList = primaryColorList
-        binding.sliderRainSpeed.trackActiveTintList = primaryColorList
-        binding.sliderRainSpeed.trackInactiveTintList = ColorStateList.valueOf(softPrimary)
         binding.seekMediaProgress.progressTintList = primaryColorList
         binding.seekMediaProgress.thumbTintList = ColorStateList.valueOf(ColorUtils.blendARGB(primary, Color.WHITE, 0.35f))
         binding.seekMediaProgress.progressBackgroundTintList = ColorStateList.valueOf(Color.argb(72, 255, 255, 255))
-
-        val switches = listOf(
-            binding.switchAutoDayNight,
-            binding.switchMatrixRain,
-            binding.switchAmbientFlow,
-            binding.switchStartupSweep,
-            binding.switchAutoZenWake,
-            binding.switchZenShowMedia,
-            binding.switchDock4Split
-        )
-        switches.forEach { sw -> styleSwitch(sw, primaryColorList, softPrimary) }
 
         val dockViews = listOf(
             binding.dockBtn0,
@@ -1547,9 +979,21 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.dockIcon3.setColorFilter(primary)
         }
         syncHudEffectsTicker()
+        settingsPanel.refresh()
     }
 
-    private fun applyDockStyle(style: DockStyle) {
+    internal fun applyBackgroundSettings() {
+        binding.matrixBg.applySettings(currentTheme, prefs.matrixEnabled, prefs.rainSpeed)
+    }
+
+    internal fun applyCardOpacity() {
+        val pct = prefs.resolveCardOpacityPct(currentTheme)
+        binding.cardSpeed.setPanelOpacity(pct)
+        binding.cardMedia.setPanelOpacity(pct)
+        binding.cardClock.setPanelOpacity(if (zenMode == ZenMode.NORMAL) pct else 0)
+    }
+
+    internal fun applyDockStyle(style: DockStyle) {
         val density = resources.displayMetrics.density
         val isShortScreen = resources.configuration.screenHeightDp < 560
         val isBoxed = (style == DockStyle.BOXED)
@@ -1691,14 +1135,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.layoutBottomDock.requestLayout()
     }
 
-    private fun styleSwitch(sw: MaterialSwitch, thumbTint: ColorStateList, softPrimary: Int) {
-        sw.thumbTintList = thumbTint
-        sw.trackTintList = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(softPrimary, Color.argb(90, 255, 255, 255))
-        )
-    }
-
     private fun styleOutlinedButton(btn: MaterialButton, primary: Int, stroke: ColorStateList) {
         btn.strokeColor = stroke
         btn.iconTint = ColorStateList.valueOf(primary)
@@ -1707,64 +1143,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
     }
 
-    private fun styleChipGroup(group: com.google.android.material.chip.ChipGroup, primary: Int) {
-        val checkedBg = ColorUtils.blendARGB(Color.rgb(12, 18, 24), primary, 0.30f)
-        val uncheckedBg = Color.argb(28, 255, 255, 255)
-        val bgStates = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(checkedBg, uncheckedBg)
-        )
-        val strokeStates = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(primary, ColorUtils.setAlphaComponent(primary, 85))
-        )
-        val textStates = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(Color.WHITE, Color.rgb(212, 228, 220))
-        )
-        val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 75))
-        for (i in 0 until group.childCount) {
-            val chip = group.getChildAt(i) as? Chip ?: continue
-            chip.chipBackgroundColor = bgStates
-            chip.chipStrokeColor = strokeStates
-            chip.setTextColor(textStates)
-            chip.rippleColor = ripple
-            chip.checkedIconTint = ColorStateList.valueOf(primary)
-        }
-    }
-
-    private fun selectSettingsTab(tabIndex: Int) {
-        currentSettingsTab = tabIndex.coerceIn(0, 2)
-        binding.layoutTabAppearance.visibility = if (currentSettingsTab == 0) View.VISIBLE else View.GONE
-        binding.layoutTabDriving.visibility = if (currentSettingsTab == 1) View.VISIBLE else View.GONE
-        binding.layoutTabSystem.visibility = if (currentSettingsTab == 2) View.VISIBLE else View.GONE
-        binding.scrollSettingsBody.scrollTo(0, 0)
-        styleSettingsTabs(currentTheme.primaryColor)
-    }
-
-    private fun styleSettingsTabs(primary: Int) {
-        val tabs = listOf(binding.btnTabAppearance, binding.btnTabDriving, binding.btnTabSystem)
-        val primaryList = ColorStateList.valueOf(primary)
-        val softStroke = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 100))
-        val softRipple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 75))
-        val activeRipple = ColorStateList.valueOf(Color.argb(95, 255, 255, 255))
-        tabs.forEachIndexed { idx, btn ->
-            val selected = (idx == currentSettingsTab)
-            if (selected) {
-                btn.backgroundTintList = primaryList
-                btn.strokeColor = primaryList
-                btn.setTextColor(Color.rgb(4, 18, 8))
-                btn.rippleColor = activeRipple
-            } else {
-                btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-                btn.strokeColor = softStroke
-                btn.setTextColor(Color.rgb(218, 236, 226))
-                btn.rippleColor = softRipple
-            }
-        }
-    }
-
-    private fun evaluateSpeedLimitAlert() {
+    internal fun evaluateSpeedLimitAlert() {
         val limit = prefs.speedLimitKmh
         val over = limit > 0 && currentCleanSpeedKmh > limit
         if (over != isOverSpeed) {
@@ -1800,17 +1179,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvTripTime.text = timeText
     }
 
-    private fun startCheckForUpdates() {
+    internal fun startCheckForUpdates() {
         val (localCode, localName) = AppUpdater.getCurrentVersionInfo(this)
-        binding.btnCheckUpdate.isEnabled = false
-        binding.btnCheckUpdate.text = getString(R.string.update_checking)
+        if (isCheckingUpdate) return
+        isCheckingUpdate = true
+        settingsPanel.refresh()
 
         AppUpdater.checkForUpdate(
             context = this,
             onResult = { info ->
                 if (isFinishing || isDestroyed) return@checkForUpdate
-                binding.btnCheckUpdate.isEnabled = true
-                binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localName)
+                isCheckingUpdate = false
+                settingsPanel.refresh()
                 if (info.hasUpdate) {
                     promptDownloadUpdate(localCode, localName, info)
                 } else {
@@ -1823,8 +1203,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             },
             onError = { err ->
                 if (isFinishing || isDestroyed) return@checkForUpdate
-                binding.btnCheckUpdate.isEnabled = true
-                binding.btnCheckUpdate.text = getString(R.string.settings_btn_check_update, localName)
+                isCheckingUpdate = false
+                settingsPanel.refresh()
                 Toast.makeText(
                     this,
                     getString(R.string.update_error_fmt, err),
@@ -1855,6 +1235,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
             .setNegativeButton(R.string.btn_cancel, null)
             .show()
+            .tintButtons(currentTheme.primaryColor)
     }
 
     private fun startDownloadAndInstall(info: AppUpdater.UpdateInfo) {
@@ -1927,12 +1308,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     pendingInstallApkFile = null
                 }
                 .show()
+                .tintButtons(currentTheme.primaryColor)
             return
         }
         AppUpdater.launchApkInstaller(this, apkFile)
     }
 
-    private fun refreshDockSlots() {
+    internal fun refreshDockSlots() {
         val slots = listOf(
             Triple(binding.dockBtn0, binding.dockIcon0, binding.dockLabel0),
             Triple(binding.dockBtn1, binding.dockIcon1, binding.dockLabel1),
@@ -1940,13 +1322,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             Triple(binding.dockBtn3, binding.dockIcon3, binding.dockLabel3)
         )
         val pm = packageManager
-        val settingsPickLabels = listOf(
-            binding.btnPickDock0,
-            binding.btnPickDock1,
-            binding.btnPickDock2,
-            binding.btnPickDock3
-        )
-
         slots.forEachIndexed { idx, (_, iconView, labelView) ->
             val def = dockDefaults[idx]
             val pkg = prefs.getDockPackage(def.slotIndex, def.defaultPackage)
@@ -1957,13 +1332,6 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 val pad = (resources.displayMetrics.density * 11f).toInt()
                 iconView.setPadding(pad, pad, pad, pad)
                 labelView.text = getString(R.string.dock_split_label)
-                try {
-                    val appInfo = pm.getApplicationInfo(pkg, 0)
-                    val appLabel = pm.getApplicationLabel(appInfo).toString()
-                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
-                } catch (_: Exception) {
-                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
-                }
             } else {
                 iconView.clearColorFilter()
                 iconView.background = null
@@ -1973,26 +1341,18 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                     val appLabel = pm.getApplicationLabel(appInfo).toString()
                     iconView.setImageDrawable(pm.getApplicationIcon(appInfo))
                     labelView.text = appLabel
-                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, appLabel)
                 } catch (_: Exception) {
                     iconView.setImageResource(android.R.drawable.sym_def_app_icon)
                     labelView.text = def.fallbackLabel
-                    settingsPickLabels[idx].text = getString(R.string.dock_pick_btn_fmt, idx + 1, def.fallbackLabel)
                 }
             }
         }
 
         val (_, defaultMusicLabel) = resolveDefaultMusicApp()
         binding.btnQuickAltPlayer.text = defaultMusicLabel
-        binding.btnPickDefaultMusic.text = getString(R.string.settings_default_music_btn_fmt, defaultMusicLabel)
-
-        val splitLeftLabel = resolveAppDisplayName(prefs.splitLeftPackage, getString(R.string.dock_maps))
-        val splitRightLabel = resolveAppDisplayName(prefs.splitRightPackage, getString(R.string.dock_yt_music))
-        binding.btnPickSplitLeft.text = getString(R.string.split_pick_left_fmt, splitLeftLabel)
-        binding.btnPickSplitRight.text = getString(R.string.split_pick_right_fmt, splitRightLabel)
     }
 
-    private fun resolveAppDisplayName(pkg: String, fallback: String): String {
+    internal fun resolveAppDisplayName(pkg: String, fallback: String): String {
         return try {
             val info = packageManager.getApplicationInfo(pkg, 0)
             packageManager.getApplicationLabel(info).toString()
@@ -2001,7 +1361,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun resolveDefaultMusicApp(): Pair<String, String> {
+    internal fun resolveDefaultMusicApp(): Pair<String, String> {
         val pkg = prefs.getDockPackage(3, "com.google.android.apps.youtube.music")
             .ifBlank { "com.google.android.apps.youtube.music" }
         val label = try {
@@ -2019,7 +1379,9 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun launchDefaultMusicPlayer() {
         val (pkg, label) = resolveDefaultMusicApp()
-        Toast.makeText(this, getString(R.string.media_opening_player_fmt, label), Toast.LENGTH_SHORT).show()
+        if (packageManager.getLaunchIntentForPackage(pkg) != null) {
+            Toast.makeText(this, getString(R.string.media_opening_player_fmt, label), Toast.LENGTH_SHORT).show()
+        }
         launchPackage(pkg, label)
     }
 
@@ -2045,7 +1407,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvMediaDur.text = formatDurationMs(state.durationMs)
     }
 
-    private fun openAllAppsDrawer(forDockSlot: Int?, returnToSettings: Boolean = false) {
+    internal fun openAllAppsDrawer(forDockSlot: Int?, returnToSettings: Boolean = false) {
         editingDockSlot = forDockSlot
         returnToSettingsAfterPick = returnToSettings
         binding.tvAppsDrawerTitle.text = when (forDockSlot) {
@@ -2066,9 +1428,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         returnToSettingsAfterPick = false
         binding.overlayAllApps.visibility = View.GONE
         if (shouldReturn) {
-            syncSettingsUi()
-            selectSettingsTab(currentSettingsTab)
-            binding.overlaySettings.visibility = View.VISIBLE
+            openSettings()
         }
     }
 
@@ -2093,10 +1453,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
     private fun launchPackage(pkg: String, label: String) {
         val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-        if (launchIntent != null) {
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(launchIntent)
-        } else {
+        val opened = launchIntent != null && try {
+            startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!opened) {
             Toast.makeText(
                 this,
                 getString(R.string.app_not_found_hint, label),
@@ -2105,7 +1468,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun openAndroidSettings() {
+    internal fun openAndroidSettings() {
         try {
             startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
@@ -2113,7 +1476,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun openDefaultHomeChooser() {
+    internal fun openDefaultHomeChooser() {
         try {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
@@ -2125,7 +1488,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun getSelectedLanguageSetting(): String {
+    internal fun getSelectedLanguageSetting(): String {
         val appLocales = AppCompatDelegate.getApplicationLocales()
         if (appLocales.isEmpty) return ""
         return if (appLocales[0]?.language == "th") "th" else "en"
@@ -2147,14 +1510,16 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         return if (lang == "th") "th" else "en"
     }
 
-    private fun updateClockViews() {
+    internal fun updateClockViews() {
         val now = Calendar.getInstance()
         val is24h = prefs.timeFormat24h
         val hmPattern = if (is24h) "HH:mm" else "h:mm"
-        val secPattern = if (is24h) ":ss" else ":ss a"
 
         binding.tvMainClock.text = SimpleDateFormat(hmPattern, Locale.US).format(now.time)
-        binding.tvMainSeconds.text = SimpleDateFormat(secPattern, Locale.US).format(now.time)
+        // Widest time, so the date next to it does not shift when a narrow digit such as 1 appears
+        binding.tvMainClock.minWidth = binding.tvMainClock.paint.measureText("00:00").roundToInt()
+        binding.tvClockAmPm.visibility = if (is24h) View.GONE else View.VISIBLE
+        if (!is24h) binding.tvClockAmPm.text = SimpleDateFormat("a", Locale.US).format(now.time)
         binding.tvZenClock.text = binding.tvMainClock.text
 
         if (getActiveLanguageCode() == "th") {
@@ -2281,7 +1646,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         val density = resources.displayMetrics.density
         val isShortScreen = resources.configuration.screenHeightDp < 560
         if (art != null && !art.isRecycled && state.supportsMetadata && state.hasAccess) {
-            val sizePx = ((if (isShortScreen) 60 else 76) * density).toInt()
+            val sizePx = ((if (isShortScreen) 72 else 104) * density).toInt()
             binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
                 width = sizePx
                 height = sizePx
@@ -2298,8 +1663,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             binding.ivMediaEmblem.clipToOutline = true
             binding.ivMediaEmblem.setImageBitmap(art)
         } else {
-            val sizePx = ((if (isShortScreen) 36 else 44) * density).toInt()
-            val padPx = (9 * density).toInt()
+            val sizePx = ((if (isShortScreen) 52 else 64) * density).toInt()
+            val padPx = (13 * density).toInt()
             binding.ivMediaEmblem.layoutParams = binding.ivMediaEmblem.layoutParams.apply {
                 width = sizePx
                 height = sizePx
@@ -2316,7 +1681,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             if (state.supportsMetadata && !state.hasAccess) View.VISIBLE else View.GONE
     }
 
-    private fun updateZenMediaLabel() {
+    internal fun updateZenMediaLabel() {
         val state = latestMediaState
         if (!prefs.zenShowMediaLabel || state == null || !state.isPlaying) {
             binding.tvZenMedia.visibility = View.GONE
@@ -2337,7 +1702,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvZenMedia.visibility = View.VISIBLE
     }
 
-    private fun loadCachedWeather() {
+    internal fun loadCachedWeather() {
         prefs.loadWeatherCache()?.let { renderWeather(it) }
     }
 
@@ -2363,15 +1728,10 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         val useF = prefs.tempUnitFahrenheit
         val tempDisplay = if (useF) ((snap.tempC * 9f / 5f) + 32f).roundToInt() else snap.tempC
-        val feelsDisplay = if (useF) ((snap.feelsLikeC * 9f / 5f) + 32f).roundToInt() else snap.feelsLikeC
         val unitLabel = if (useF) "°F" else "°C"
 
-        binding.tvWeatherDetails.text = getString(
-            R.string.weather_details_fmt,
-            snap.humidity,
-            snap.windKmh,
-            feelsDisplay
-        )
+        // Only the "tap to update" hint before the first reading; rain and PM2.5 are enough at a glance
+        binding.tvWeatherDetails.visibility = View.GONE
         binding.tvWeatherTemp.text = "$tempDisplay$unitLabel"
 
         val hasRain = snap.rainChancePct >= 0
@@ -2402,7 +1762,7 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun hasLocationPermission(): Boolean {
+    internal fun hasLocationPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -2698,9 +2058,13 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         binding.tvCompassThai.text = getString(dirResIds[idx])
     }
 
-    private data class DockDefault(
+    internal data class DockDefault(
         val slotIndex: Int,
         val defaultPackage: String,
         val fallbackLabel: String
     )
+
+    private companion object {
+        const val STATE_SETTINGS_PAGE = "settings_page"
+    }
 }

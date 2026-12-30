@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
@@ -22,7 +23,8 @@ import java.util.concurrent.Executors
 object MediaBackend {
 
     const val SUPPORTS_METADATA = true
-    private val uiCallbacks = mutableSetOf<(NowPlayingState) -> Unit>()
+    // Album art loads on its own thread and also calls the listeners
+    private val uiCallbacks = CopyOnWriteArraySet<(NowPlayingState) -> Unit>()
     private val artExecutor = Executors.newSingleThreadExecutor()
 
     @Volatile
@@ -87,7 +89,9 @@ object MediaBackend {
             val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
                 ?: return fallbackAccessState(context, audioActive)
             val component = ComponentName(context, CarMediaNotificationService::class.java)
-            val active = pickBestController(msm.getActiveSessions(component))
+            val sessions = msm.getActiveSessions(component)
+            val active = pickBestController(sessions)
+                ?: sessions.firstOrNull { audioActive && it.metadata != null }
                 ?: return fallbackAccessState(context, audioActive)
 
             val meta = active.metadata
@@ -136,8 +140,7 @@ object MediaBackend {
     fun togglePlayPause(context: Context) {
         val ctrl = findActiveController(context)
         if (ctrl != null) {
-            val state = ctrl.playbackState?.state
-            if (state == PlaybackState.STATE_PLAYING) {
+            if (isPlayingOrLoading(ctrl)) {
                 ctrl.transportControls.pause()
             } else {
                 ctrl.transportControls.play()
@@ -190,10 +193,23 @@ object MediaBackend {
     }
 
     private fun pickBestController(controllers: List<MediaController>): MediaController? {
-        if (controllers.isEmpty()) return null
-        return controllers.firstOrNull {
-            it.playbackState?.state == PlaybackState.STATE_PLAYING
-        } ?: controllers.firstOrNull()
+        // Closed players leave stopped or empty sessions behind that ignore play. Skipping them lets
+        // the play button open the default music app instead of doing nothing.
+        val usable = controllers.filter { isPlayingOrLoading(it) || it.playbackState?.state == PlaybackState.STATE_PAUSED }
+        return usable.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: usable.firstOrNull { isPlayingOrLoading(it) }
+            // Head units keep a paused Bluetooth session open all the time, so it comes last
+            ?: usable.firstOrNull { !it.packageName.contains("bluetooth", ignoreCase = true) }
+            ?: usable.firstOrNull()
+    }
+
+    private fun isPlayingOrLoading(controller: MediaController): Boolean {
+        return when (controller.playbackState?.state) {
+            PlaybackState.STATE_PLAYING,
+            PlaybackState.STATE_BUFFERING,
+            PlaybackState.STATE_CONNECTING -> true
+            else -> false
+        }
     }
 
     private fun resolveAlbumArt(context: Context, meta: MediaMetadata?): Bitmap? {
